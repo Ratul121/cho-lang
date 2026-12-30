@@ -1,6 +1,12 @@
-# `cho-lang`
+<p align="center">
+  <img src="assets/logo.png" alt="cho-lang logo" width="160" />
+</p>
 
-A fast, clean **Banglish** (and **Bangla Unicode**) systems programming language that compiles directly to native **x86-64 machine code** for macOS and Linux — no VM, no interpreter, and no runtime overhead.
+<h1 align="center">cho-lang</h1>
+
+<p align="center">
+  A fast, clean <strong>Banglish</strong> &amp; <strong>Bangla Unicode</strong> systems programming language that compiles directly to native <strong>x86-64 machine code</strong> for macOS and Linux — no VM, no interpreter, and no runtime overhead.
+</p>
 
 ---
 
