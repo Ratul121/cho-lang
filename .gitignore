@@ -1,0 +1,5 @@
+/target
+/playground
+*.o
+*.out
+.DS_Store

@@ -1,0 +1,7 @@
+[package]
+name = "cho"
+version = "0.1.0"
+edition = "2021"
+description = "cho-lang: A Banglish systems programming language compiled directly to native x86-64 machine code"
+
+[dependencies]

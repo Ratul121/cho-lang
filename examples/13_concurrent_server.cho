@@ -1,0 +1,117 @@
+// 13: Multi-Core Event-Driven Concurrent HTTP/1.1 Server
+// Uses: SO_REUSEPORT + kqueue (macOS) / epoll (Linux) + Keep-Alive + LOCK XADD atomics
+//       + 1 reusable Arena per worker thread (zero malloc/free per request!)
+// Run:  cho doura examples/13_concurrent_server.cho
+
+ano "mem"
+ano "str"
+ano "net"
+ano "http"
+ano "thread"
+ano "poller"
+
+rup ServerCtx {
+    port: i32,
+    workers: i64,
+    total_reqs: i64,
+}
+
+kaj worker_loop(raw_ctx: *u8) -> *u8 {
+    fix ctx = raw_ctx as *ServerCtx
+
+    fix srv = tcp_listen_reuse(ctx.port)
+    jodi srv < 0 {
+        dekhao("Worker failed to bind port " + ctx.port)
+        dao nai
+    }
+    shesh tcp_close(srv)
+
+    fix pfd = poller_banao()
+    jodi pfd < 0 {
+        dekhao("Worker failed to create poller")
+        dao nai
+    }
+    shesh poller_bondho(pfd)
+    poller_joro(pfd, srv)
+
+    // One reusable 64 KB arena per worker thread — reset per request!
+    dhor a = jomi(65536)
+    shesh jomi_faka(&a)
+
+    dhor ready: [i32; 256]
+    dhor buf: [u8; 4096]
+
+    ghur {
+        fix n = poller_opekkha(pfd, ready as *i32, 256, 100)
+        dhor i = 0
+        joto i < n {
+            fix fd = ready[i]
+            jodi fd == srv {
+                // Drain all pending non-blocking accepts
+                ghur {
+                    fix c = tcp_accept(srv)
+                    jodi c < 0 { tham }
+                    tcp_set_nonblock(c)
+                    tcp_set_nodelay(c)
+                    tcp_set_nosigpipe(c)
+                    poller_joro(pfd, c)
+                }
+            } na {
+                fix r = tcp_read(fd, buf as *u8, 4095)
+                jodi r <= 0 {
+                    poller_bad(pfd, fd)
+                    tcp_close(fd)
+                    i += 1
+                    cholo
+                }
+                buf[r as usize] = 0 as u8
+                jomi_reset(&a)
+
+                fix req = http_parse_req(&a, buf as *u8, r)
+                fix req_id = atomic_add(&ctx.total_reqs, 1) + 1
+
+                jodi str_eq(req.path, "/health") {
+                    http_send_keepalive_json(fd, &a, 200, "{\"status\":\"ok\"}")
+                } na jodi str_eq(req.path, "/stats") {
+                    dhor body = str_concat(&a, "{\"requests\":", str_from_i64(&a, req_id))
+                    body = str_concat(&a, body, ",\"workers\":")
+                    body = str_concat(&a, body, str_from_i64(&a, ctx.workers))
+                    body = str_concat(&a, body, "}")
+                    http_send_keepalive_json(fd, &a, 200, body)
+                } na {
+                    http_send_keepalive_json(fd, &a, 200, "{\"engine\":\"cho-lang\",\"mode\":\"multi-reactor-kqueue-epoll\"}")
+                }
+            }
+            i += 1
+        }
+    }
+    dao nai
+}
+
+kaj shuru() -> i32 {
+    ignore_sigpipe()
+
+    dhor cores = cpu_count()
+    jodi cores > 16 { cores = 16 }
+    dhor ctx = ServerCtx {
+        port: 8080,
+        workers: cores,
+        total_reqs: 0,
+    }
+
+    dhor tids = [0; 16]
+    dhor i = 0
+    joto i < cores {
+        tids[i] = thread_start(&worker_loop, (&ctx) as *u8)
+        i += 1
+    }
+
+    dekhao("Concurrent cho-lang server running on http://127.0.0.1:8080 with " + cores + " workers")
+
+    i = 0
+    joto i < cores {
+        thread_wait(tids[i])
+        i += 1
+    }
+    dao 0
+}

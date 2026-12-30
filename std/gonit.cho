@@ -1,0 +1,65 @@
+// cho-lang standard library: Short Banglish math helpers (`ano "gonit"`)
+
+kaj boro(a, b) {
+    jodi a > b { dao a }
+    dao b
+}
+
+kaj choto(a, b) {
+    jodi a < b { dao a }
+    dao b
+}
+
+kaj porom(x) {
+    jodi x < 0 { dao -x }
+    dao x
+}
+
+kaj ghat(base, exp) {
+    dhor res = 1
+    dhor b = base
+    dhor e = exp
+    joto e > 0 {
+        jodi (e & 1) == 1 {
+            res *= b
+        }
+        b *= b
+        e = e >> 1
+    }
+    dao res
+}
+
+kaj mod_ghat(base, exp, modv) {
+    dhor res = 1
+    dhor b = base % modv
+    dhor e = exp
+    joto e > 0 {
+        jodi (e & 1) == 1 {
+            res = (res * b) % modv
+        }
+        b = (b * b) % modv
+        e = e >> 1
+    }
+    dao res
+}
+
+kaj goshagu(a, b) {
+    dhor x = porom(a)
+    dhor y = porom(b)
+    joto y != 0 {
+        t = x % y
+        x = y
+        y = t
+    }
+    dao x
+}
+
+kaj moulik(n) {
+    jodi n < 2 { dao mittha }
+    dhor d = 2
+    joto d * d <= n {
+        jodi n % d == 0 { dao mittha }
+        d += 1
+    }
+    dao sotto
+}

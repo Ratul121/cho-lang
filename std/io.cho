@@ -1,0 +1,118 @@
+// cho-lang standard library: Input & Output bundle (`ano "io"`)
+// Clean Banglish stdin helpers (note: `dekhao` / `দেখাও` is a smart built-in!).
+
+baire kaj write(fd: i32, buf: *u8, len: usize) -> i64
+baire kaj printf(fmt: *u8, ...) -> i32
+baire "read" kaj _io_read(fd: i32, buf: *u8, len: usize) -> i64
+baire "fflush" kaj _io_fflush(stream: *u8) -> i32
+baire "malloc" kaj _io_malloc(size: usize) -> *u8
+
+kaj io_print(s: str, len: usize) -> nai {
+    write(1, s, len)
+}
+
+kaj io_println(s: str) -> nai {
+    dekhao(s)
+}
+
+kaj dekhao_line(s: str) -> nai {
+    dekhao(s)
+}
+
+kaj dekhao_shonkha(n: i64) -> nai {
+    dekhao(n)
+}
+
+// Reads one line from stdin (fd 0) into `buf`, stripping '\r' and '\n', NUL-terminated.
+kaj nao_line(buf: *u8, max_len: usize) -> usize {
+    jodi max_len == 0 {
+        dao 0
+    }
+    dhor i: usize = 0
+    dhor ch: u8 = 0 as u8
+    joto i + 1 < max_len {
+        n = _io_read(0, &ch, 1)
+        jodi n <= 0 {
+            tham
+        }
+        jodi ch == (10 as u8) { // '\n'
+            tham
+        }
+        jodi ch == (13 as u8) { // '\r'
+            cholo
+        }
+        buf[i] = ch
+        i += 1
+    }
+    buf[i] = 0 as u8
+    dao i
+}
+
+// Clean one-line text input: `nam = nao("Tomar nam: ")`
+kaj nao(prompt: str) -> str {
+    jodi prompt != "" {
+        printf("%s", prompt)
+        _io_fflush(nai)
+    }
+    dhor buf: [u8; 1024]
+    len = nao_line(buf as *u8, 1024)
+    out = _io_malloc(len + 1)
+    dhor i: usize = 0
+    joto i < len {
+        out[i] = buf[i]
+        i += 1
+    }
+    out[len] = 0 as u8
+    dao out as str
+}
+
+// Reads a signed 64-bit integer from stdin via `nao_line` (no scanf buffer quirks!).
+kaj nao_shonkha() -> i64 {
+    dhor buf: [u8; 64]
+    len = nao_line(buf as *u8, 64)
+    dhor i: usize = 0
+    joto i < len && (buf[i] == (32 as u8) || buf[i] == (9 as u8)) {
+        i += 1
+    }
+    dhor neg = mittha
+    jodi i < len && buf[i] == (45 as u8) { // '-'
+        neg = sotto
+        i += 1
+    } na jodi i < len && buf[i] == (43 as u8) { // '+'
+        i += 1
+    }
+    dhor val: i64 = 0
+    joto i < len {
+        c = buf[i] as i64
+        jodi c < 48 || c > 57 {
+            tham
+        }
+        val = val * 10 + (c - 48)
+        i += 1
+    }
+    jodi neg {
+        dao -val
+    }
+    dao val
+}
+
+// Clean one-line number input: `boyosh = num("Boyosh: ")`
+kaj num(prompt: str) -> i64 {
+    jodi prompt != "" {
+        printf("%s", prompt)
+        _io_fflush(nai)
+    }
+    dao nao_shonkha()
+}
+
+kaj proshno_line(prompt: str, buf: *u8, max_len: usize) -> usize {
+    printf("%s", prompt)
+    _io_fflush(nai)
+    dao nao_line(buf, max_len)
+}
+
+kaj proshno_shonkha(prompt: str) -> i64 {
+    printf("%s", prompt)
+    _io_fflush(nai)
+    dao nao_shonkha()
+}

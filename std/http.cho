@@ -1,0 +1,95 @@
+// cho-lang standard library: Minimal HTTP/1.1 Server & Per-Request Arena Helpers (`std/http.cho`)
+
+ano "std/mem"
+ano "std/str"
+ano "std/net"
+
+rup HttpReq {
+    method: *u8,
+    path: *u8,
+}
+
+kaj http_parse_req(arena: *Arena, raw: *u8, len: i64) -> HttpReq {
+    dhor i: usize = 0
+    fix max_len = len as usize
+
+    // Parse method until first space ' ' (32)
+    joto i < max_len && raw[i] != (32 as u8) && raw[i] != (13 as u8) {
+        i += 1
+    }
+    fix method = str_copy_slice(arena, raw, 0, i)
+
+    jodi i < max_len && raw[i] == (32 as u8) {
+        i += 1
+    }
+    fix path_start = i
+    joto i < max_len && raw[i] != (32 as u8) && raw[i] != (13 as u8) && raw[i] != (10 as u8) {
+        i += 1
+    }
+    fix path = str_copy_slice(arena, raw, path_start, i - path_start)
+
+    dao HttpReq {
+        method: method,
+        path: path,
+    }
+}
+
+kaj http_send_response(client_fd: i32, arena: *Arena, status_line: *u8, content_type: *u8, body: *u8) -> nai {
+    fix body_len = str_len(body)
+    fix len_str = str_from_i64(arena, body_len as i64)
+
+    dhor res = str_concat(arena, "HTTP/1.1 ", status_line)
+    res = str_concat(arena, res, "\r\nContent-Type: ")
+    res = str_concat(arena, res, content_type)
+    res = str_concat(arena, res, "\r\nContent-Length: ")
+    res = str_concat(arena, res, len_str)
+    res = str_concat(arena, res, "\r\nConnection: close\r\n\r\n")
+    res = str_concat(arena, res, body)
+
+    tcp_write(client_fd, res, str_len(res))
+}
+
+kaj http_send_json(client_fd: i32, arena: *Arena, status_code: i32, body: *u8) -> nai {
+    dhor status = "200 OK"
+    jodi status_code == 201 {
+        status = "201 Created"
+    } na jodi status_code == 400 {
+        status = "400 Bad Request"
+    } na jodi status_code == 404 {
+        status = "404 Not Found"
+    } na jodi status_code == 500 {
+        status = "500 Internal Server Error"
+    }
+    http_send_response(client_fd, arena, status, "application/json", body)
+}
+
+kaj http_send_keepalive_json(client_fd: i32, arena: *Arena, status_code: i32, body: *u8) -> nai {
+    dhor status = "200 OK"
+    jodi status_code == 201 {
+        status = "201 Created"
+    } na jodi status_code == 400 {
+        status = "400 Bad Request"
+    } na jodi status_code == 404 {
+        status = "404 Not Found"
+    } na jodi status_code == 500 {
+        status = "500 Internal Server Error"
+    }
+    fix body_len = str_len(body)
+    fix len_str = str_from_i64(arena, body_len as i64)
+
+    dhor res = str_concat(arena, "HTTP/1.1 ", status)
+    res = str_concat(arena, res, "\r\nContent-Type: application/json\r\nContent-Length: ")
+    res = str_concat(arena, res, len_str)
+    res = str_concat(arena, res, "\r\nConnection: keep-alive\r\n\r\n")
+    res = str_concat(arena, res, body)
+
+    tcp_write(client_fd, res, str_len(res))
+}
+
+kaj http_send_text(client_fd: i32, arena: *Arena, status_code: i32, body: *u8) -> nai {
+    dhor status = "200 OK"
+    jodi status_code == 404 {
+        status = "404 Not Found"
+    }
+    http_send_response(client_fd, arena, status, "text/plain; charset=utf-8", body)
+}

@@ -1,0 +1,71 @@
+// cho-lang standard library: OS Threads & Mutexes (`ano "thread"`)
+// Works natively on BOTH macOS x86_64 (`__CHO_OS__ == 0`) and Linux x86_64 (`__CHO_OS__ == 1`)!
+
+baire kaj pthread_create(tid: *i64, attr: *u8, start_fn: *u8, arg: *u8) -> i32
+baire kaj pthread_join(tid: i64, retval: **u8) -> i32
+baire kaj pthread_mutex_init(m: *u8, attr: *u8) -> i32
+baire kaj pthread_mutex_lock(m: *u8) -> i32
+baire kaj pthread_mutex_unlock(m: *u8) -> i32
+baire kaj pthread_mutex_destroy(m: *u8) -> i32
+baire kaj usleep(usec: u32) -> i32
+baire kaj sysconf(name: i32) -> i64
+
+// Opaque mutex buffer covering macOS (64B) and Linux (40B) pthread_mutex_t
+rup Tala {
+    raw: [u8; 64],
+}
+
+kaj cpu_count() -> i64 {
+    dhor n: i64 = 1
+    jodi __CHO_OS__ == 0 {
+        n = sysconf(58) // macOS _SC_NPROCESSORS_ONLN
+    } na {
+        n = sysconf(84) // Linux _SC_NPROCESSORS_ONLN
+    }
+    jodi n < 1 {
+        dao 1
+    }
+    dao n
+}
+
+kaj thread_start(fn_ptr: *u8, arg: *u8) -> i64 {
+    dhor tid: i64 = 0
+    fix rc = pthread_create(&tid, nai, fn_ptr, arg)
+    jodi rc != 0 {
+        dao 0
+    }
+    dao tid
+}
+
+kaj thread_wait(tid: i64) {
+    jodi tid != 0 {
+        pthread_join(tid, nai)
+    }
+}
+
+kaj thread_sleep_ms(ms: i64) {
+    jodi ms > 0 {
+        usleep((ms * 1000) as u32)
+    }
+}
+
+kaj tala_banao(t: *Tala) {
+    pthread_mutex_init(t as *u8, nai)
+}
+
+kaj tala_lagao(t: *Tala) {
+    pthread_mutex_lock(t as *u8)
+}
+
+kaj tala_kholo(t: *Tala) {
+    pthread_mutex_unlock(t as *u8)
+}
+
+kaj tala_faka(t: *Tala) {
+    pthread_mutex_destroy(t as *u8)
+}
+
+// Short Banglish aliases
+kaj kaj_chalao(fn_ptr: *u8, arg: *u8) -> i64 { dao thread_start(fn_ptr, arg) }
+kaj opekkha(tid: i64) { thread_wait(tid) }
+kaj ghum(ms: i64) { thread_sleep_ms(ms) }

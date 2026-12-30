@@ -1,0 +1,7 @@
+// cho-lang standard library: Short Banglish Bangladesh helpers (`ano "desh"`)
+
+ano "mem"
+ano "bd"
+
+kaj taka(a: *Arena, amount: i64) -> str { dao bd_format_taka(a, amount) }
+kaj phone_thik(phone: str) -> bool { dao bd_valid_phone(phone) }

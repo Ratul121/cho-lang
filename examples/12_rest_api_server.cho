@@ -1,0 +1,126 @@
+// 12: Native HTTP/1.1 REST API Server in cho-lang (SQLite + per-request Arena)
+// Run:  cho doura examples/12_rest_api_server.cho
+// Test: curl http://127.0.0.1:8080/api/items
+
+ano "mem"
+ano "str"
+ano "net"
+ano "http"
+ano "sqlite"
+ano "desh"
+
+kaj parse_int_at(s: *u8, start: usize) -> i64 {
+    dhor i = start
+    dhor val: i64 = 0
+    dhor digits: i64 = 0
+    joto s[i] >= (48 as u8) && s[i] <= (57 as u8) {
+        val = val * 10 + ((s[i] as i64) - 48)
+        digits += 1
+        i += 1
+    }
+    jodi digits == 0 { dao -1 }
+    dao val
+}
+
+kaj handle_client(db: *u8, client_fd: i32) {
+    shesh tcp_close(client_fd)
+    dhor a = arena_banao(65536)
+    shesh arena_faka(&a)
+
+    dhor buf: [u8; 4096]
+    fix n = tcp_read(client_fd, buf as *u8, 4095)
+    jodi n <= 0 { dao }
+    buf[n as usize] = 0 as u8
+
+    fix req = http_parse_req(&a, buf as *u8, n)
+    fix path = req.path
+
+    jodi str_eq(path, "/") {
+        http_send_json(client_fd, &a, 200, "{\"service\":\"cho-example-api\",\"endpoints\":[\"/\",\"/health\",\"/api/items\",\"/api/taka/:amount\",\"/api/phone/:number\"]}")
+        dao
+    }
+
+    jodi str_eq(path, "/health") {
+        http_send_json(client_fd, &a, 200, "{\"status\":\"ok\"}")
+        dao
+    }
+
+    jodi str_eq(path, "/api/items") {
+        fix q = khojo(db, "SELECT id, name, price FROM items ORDER BY id ASC;")
+        jodi q == nai {
+            http_send_json(client_fd, &a, 500, "{\"error\":\"db_error\"}")
+            dao
+        }
+        shesh thamao(q)
+
+        dhor out: *u8 = "["
+        dhor first = sotto
+        joto porer(q) {
+            jodi !first { out = str_concat(&a, out, ",") }
+            first = mittha
+            fix id = shonkha(q, 0) as i64
+            fix name = lekha(q, 1) as *u8
+            fix price = shonkha(q, 2) as i64
+            dhor obj = str_concat(&a, "{\"id\":", str_from_i64(&a, id))
+            obj = str_concat(&a, obj, ",\"name\":\"")
+            obj = str_concat(&a, obj, name)
+            obj = str_concat(&a, obj, "\",\"price\":\"")
+            obj = str_concat(&a, obj, taka(&a, price) as *u8)
+            obj = str_concat(&a, obj, "\"}")
+            out = str_concat(&a, out, obj)
+        }
+        out = str_concat(&a, out, "]")
+        http_send_json(client_fd, &a, 200, out)
+        dao
+    }
+
+    jodi str_starts_with(path, "/api/taka/") {
+        fix amt = parse_int_at(path, 10)
+        jodi amt < 0 {
+            http_send_json(client_fd, &a, 400, "{\"error\":\"invalid_amount\"}")
+            dao
+        }
+        dhor res = str_concat(&a, "{\"formatted\":\"", taka(&a, amt) as *u8)
+        res = str_concat(&a, res, "\"}")
+        http_send_json(client_fd, &a, 200, res)
+        dao
+    }
+
+    jodi str_starts_with(path, "/api/phone/") {
+        fix num = str_copy_slice(&a, path, 11, str_len(path) - 11)
+        dhor res = str_concat(&a, "{\"phone\":\"", num)
+        jodi phone_thik(num as str) {
+            res = str_concat(&a, res, "\",\"valid\":true}")
+        } na {
+            res = str_concat(&a, res, "\",\"valid\":false}")
+        }
+        http_send_json(client_fd, &a, 200, res)
+        dao
+    }
+
+    http_send_json(client_fd, &a, 404, "{\"error\":\"not_found\"}")
+}
+
+kaj shuru() -> i32 {
+    fix db = kholo(":memory:")
+    jodi db == nai { dao 1 }
+    shesh bondho(db)
+
+    chalao(db, "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT, price INT);")
+    chalao(db, "INSERT INTO items VALUES (1, 'Rong Cha', 15), (2, 'Dudh Cha', 25), (3, 'Kacchi Biryani', 320);")
+
+    fix srv = tcp_listen(8080)
+    jodi srv < 0 {
+        dekhao("Port 8080 bind kora gelo na")
+        dao 2
+    }
+    shesh tcp_close(srv)
+
+    dekhao("Server ready at http://127.0.0.1:8080")
+    ghur {
+        fix c = tcp_accept(srv)
+        jodi c < 0 { cholo }
+        handle_client(db, c)
+    }
+    dao 0
+}

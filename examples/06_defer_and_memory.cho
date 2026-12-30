@@ -1,0 +1,35 @@
+// 06: Scope cleanup with `shesh` (defer) and Arena memory (`ano "mem"`)
+// Run: cho doura examples/06_defer_and_memory.cho
+
+ano "mem"
+
+kaj defer_order() {
+    // `shesh` runs in LIFO (last-in, first-out) order when the scope exits
+    shesh dekhao("3. Cleanup step C (registered first)")
+    shesh dekhao("2. Cleanup step B")
+    shesh dekhao("1. Cleanup step A (registered last)")
+    dekhao("0. Inside function body")
+}
+
+kaj shuru() {
+    defer_order()
+
+    // Arena allocator: allocate once, free everything automatically via `shesh`
+    a = jomi(4096)
+    shesh jomi_faka(&a)
+
+    arr = jomi_shari(&a, 5)
+    dhor i = 0
+    joto i < 5 {
+        arr[i] = (i + 1) * 10
+        i += 1
+    }
+
+    dhor sum = 0
+    i = 0
+    joto i < 5 {
+        sum += arr[i]
+        i += 1
+    }
+    dekhao("Arena array sum = " + sum)
+}

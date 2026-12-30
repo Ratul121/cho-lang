@@ -1,0 +1,117 @@
+// cho-lang standard library: Cross-platform Non-Blocking Event Poller (`ano "poller"`)
+// Uses `kqueue` on macOS (`__CHO_OS__ == 0`) and `epoll` on Linux (`__CHO_OS__ == 1`).
+// Dead OS branches are eliminated at compile time in both -O0 and -O1.
+
+baire kaj kqueue() -> i32
+baire kaj kevent(kq: i32, changelist: *u8, nchanges: i32, eventlist: *u8, nevents: i32, timeout: *u8) -> i32
+baire kaj epoll_create1(flags: i32) -> i32
+baire kaj epoll_ctl(epfd: i32, op: i32, fd: i32, event: *u8) -> i32
+baire kaj epoll_wait(epfd: i32, events: *u8, maxevents: i32, timeout: i32) -> i32
+baire kaj close(fd: i32) -> i32
+
+// Exact macOS x86_64 `struct kevent` (32 bytes)
+rup KEvent {
+    ident: usize,
+    filter: i16,
+    flags: u16,
+    fflags: u32,
+    data: i64,
+    udata: *u8,
+}
+
+// Exact `struct timespec` (16 bytes)
+rup Timespec {
+    tv_sec: i64,
+    tv_nsec: i64,
+}
+
+kaj poller_banao() -> i32 {
+    jodi __CHO_OS__ == 0 {
+        dao kqueue()
+    } na {
+        dao epoll_create1(0)
+    }
+    dao -1
+}
+
+kaj poller_joro(pfd: i32, fd: i32) -> i32 {
+    jodi __CHO_OS__ == 0 {
+        // EVFILT_READ = -1, EV_ADD | EV_ENABLE = 5
+        dhor ev = KEvent {
+            ident: fd as usize,
+            filter: -1 as i16,
+            flags: 5 as u16,
+            fflags: 0 as u32,
+            data: 0,
+            udata: nai,
+        }
+        dao kevent(pfd, (&ev) as *u8, 1, nai, 0, nai)
+    } na {
+        // Linux `struct epoll_event` (packed, 12 bytes): events(u32) at 0, data.fd(i32) at 4
+        dhor ev: [u8; 12]
+        fix ev_ptr = ev as *u8
+        *((ev_ptr) as *u32) = 1 as u32 // EPOLLIN = 1
+        *((ev_ptr + 4) as *i32) = fd
+        dao epoll_ctl(pfd, 1, fd, ev_ptr) // EPOLL_CTL_ADD = 1
+    }
+    dao -1
+}
+
+kaj poller_bad(pfd: i32, fd: i32) {
+    jodi __CHO_OS__ == 0 {
+        // EVFILT_READ = -1, EV_DELETE = 2
+        dhor ev = KEvent {
+            ident: fd as usize,
+            filter: -1 as i16,
+            flags: 2 as u16,
+            fflags: 0 as u32,
+            data: 0,
+            udata: nai,
+        }
+        kevent(pfd, (&ev) as *u8, 1, nai, 0, nai)
+    } na {
+        epoll_ctl(pfd, 2, fd, nai) // EPOLL_CTL_DEL = 2
+    }
+}
+
+kaj poller_opekkha(pfd: i32, out_fds: *i32, max_events: i32, timeout_ms: i32) -> i32 {
+    dhor lim = max_events
+    jodi lim > 256 { lim = 256 }
+    jodi lim <= 0 { dao 0 }
+
+    jodi __CHO_OS__ == 0 {
+        dhor evs: [KEvent; 256]
+        dhor ts = Timespec {
+            tv_sec: (timeout_ms / 1000) as i64,
+            tv_nsec: ((timeout_ms % 1000) * 1000000) as i64,
+        }
+        dhor n: i32 = 0
+        jodi timeout_ms < 0 {
+            n = kevent(pfd, nai, 0, evs as *u8, lim, nai)
+        } na {
+            n = kevent(pfd, nai, 0, evs as *u8, lim, (&ts) as *u8)
+        }
+        dhor i = 0
+        joto i < n {
+            out_fds[i] = evs[i].ident as i32
+            i += 1
+        }
+        dao n
+    } na {
+        // 256 * 12 bytes = 3072 bytes
+        dhor buf: [u8; 3072]
+        fix n = epoll_wait(pfd, buf as *u8, lim, timeout_ms)
+        fix base = buf as *u8
+        dhor i = 0
+        joto i < n {
+            out_fds[i] = *((base + (i * 12 + 4)) as *i32)
+            i += 1
+        }
+        dao n
+    }
+    dao 0
+}
+
+kaj poller_bondho(pfd: i32) {
+    close(pfd)
+}

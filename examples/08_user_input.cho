@@ -1,0 +1,13 @@
+// 08: Interactive console input (`ano "io"`)
+// Run: cho doura examples/08_user_input.cho
+
+ano "io"
+
+kaj shuru() {
+    nam = nao("Tomar nam: ")
+    boyosh = num("Tomar boyosh: ")
+    birth_year = 2026 - boyosh
+
+    dekhao("Salam " + nam + "!")
+    dekhao("Tumi pray " + birth_year + " shale jonmo niyeso.")
+}

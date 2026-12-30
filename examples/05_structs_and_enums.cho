@@ -1,0 +1,40 @@
+// 05: Structs (rup), enums (jat), pointer auto-deref, and sizeof
+// Run: cho doura examples/05_structs_and_enums.cho
+
+rup Bindu {
+    x: i64,
+    y: i64,
+}
+
+jat Status {
+    Ok = 200,
+    Created,        // auto-increments to 201
+    NotFound = 404,
+}
+
+kaj move_point(p: *Bindu, dx: i64, dy: i64) {
+    // Auto-dereference: write `p.x` directly on a pointer to struct
+    p.x += dx
+    p.y += dy
+}
+
+kaj shuru() {
+    dhor p = Bindu { x: 10, y: 20 }
+    move_point(&p, 5, -3)
+    dekhao("Point: (" + p.x + ", " + p.y + ")")
+    dekhao("sizeof(Bindu) = " + sizeof(Bindu) + " bytes")
+
+    // Array of structs
+    pts = [
+        Bindu { x: 1, y: 2 },
+        Bindu { x: 3, y: 4 },
+        Bindu { x: 5, y: 6 },
+    ]
+    dekhao("pts.len = " + pts.len + ", last = (" + pts[2].x + ", " + pts[2].y + ")")
+
+    // Enum values
+    s = Status.Created
+    dekhao("Status.Ok = " + (Status.Ok as i64))
+    dekhao("Status.Created = " + (s as i64))
+    dekhao("Status.NotFound = " + (Status.NotFound as i64))
+}

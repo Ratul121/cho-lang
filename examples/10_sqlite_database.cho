@@ -1,0 +1,33 @@
+// 10: Auto-linked SQLite database (`ano "sqlite"`)
+// Run: cho doura examples/10_sqlite_database.cho
+
+ano "sqlite"
+
+kaj shuru() {
+    // No manual `-l sqlite3` flag needed — `ano "sqlite"` auto-links it!
+    db = kholo(":memory:")
+    jodi db == nai {
+        dekhao("Database khola gelo na!")
+        dao 1
+    }
+    shesh bondho(db)
+
+    chalao(db, "CREATE TABLE cha_menu (item TEXT, dam INT);")
+    chalao(db, "INSERT INTO cha_menu VALUES ('Rong Cha', 15), ('Dudh Cha', 25), ('Malai Cha', 50);")
+
+    dekhao("Cha Menu (highest to lowest):")
+    q = khojo(db, "SELECT item, dam FROM cha_menu ORDER BY dam DESC;")
+    jodi q == nai { dao 2 }
+    shesh thamao(q)
+    joto porer(q) {
+        dekhao(" - " + lekha(q, 0) + ": " + shonkha(q, 1) + " taka")
+    }
+
+    t = khojo(db, "SELECT SUM(dam) FROM cha_menu;")
+    jodi t != nai {
+        shesh thamao(t)
+        jodi porer(t) {
+            dekhao("Total price: " + shonkha(t, 0) + " taka")
+        }
+    }
+}

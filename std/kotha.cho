@@ -1,0 +1,13 @@
+// cho-lang standard library: Short Banglish string helpers (`ano "kotha"`)
+
+ano "mem"
+ano "str"
+
+kaj lomba(s: str) -> i64 { dao str_len(s) as i64 }
+kaj shuru_hoy(s: str, prefix: str) -> bool { dao str_starts_with(s, prefix) }
+kaj kato(a: *Arena, s: str, start: i64, len: i64) -> str {
+    dao str_copy_slice(a, s, start as usize, len as usize) as str
+}
+kaj jora(a: *Arena, x: str, y: str) -> str { dao str_concat(a, x, y) as str }
+kaj borno(s: str, i: i64) -> i64 { dao s[i] as i64 }
+kaj chinho(a: *Arena, n: i64) -> str { dao str_from_i64(a, n) as str }

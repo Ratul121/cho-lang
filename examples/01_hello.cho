@@ -1,0 +1,23 @@
+// 01: Hello, variables, and JS-style string concatenation
+// Run: cho doura examples/01_hello.cho
+
+kaj shuru() {
+    // Auto-typed variables (no type annotation needed)
+    nam = "Ratul"
+    boyosh = 22
+    student = sotto
+
+    // `dhor` = mutable, `fix` = constant (cannot be changed)
+    dhor score = 80
+    score += 15
+    fix desh = "Bangladesh"
+
+    // `dekhao` prints with a newline; `lekho` prints inline
+    dekhao("Salam " + nam + "!")
+    dekhao("Boyosh: " + boyosh + ", Desh: " + desh)
+    dekhao("Student: " + student + ", Score: " + score)
+
+    lekho("Inline ")
+    lekho("printing ")
+    dekhao("works!")
+}

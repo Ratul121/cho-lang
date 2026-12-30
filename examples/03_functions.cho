@@ -1,0 +1,28 @@
+// 03: Functions, auto-adopting polymorphism, and recursion
+// Run: cho doura examples/03_functions.cho
+
+// Untyped functions automatically specialize for whatever type you pass!
+kaj jog(a, b) {
+    dao a + b
+}
+
+kaj boro_man(a, b) {
+    jodi a >= b { dao a }
+    dao b
+}
+
+// Recursive Fibonacci
+kaj fib(n) {
+    jodi n <= 1 { dao n }
+    dao fib(n - 1) + fib(n - 2)
+}
+
+kaj shuru() {
+    // Same `jog` function works for both integers and strings
+    dekhao("jog(10, 32) = " + jog(10, 32))
+    dekhao("jog(\"Bangla\", \"desh\") = " + jog("Bangla", "desh"))
+
+    dekhao("boro_man(14, 29) = " + boro_man(14, 29))
+    dekhao("fib(10) = " + fib(10))
+    dekhao("fib(12) = " + fib(12))
+}

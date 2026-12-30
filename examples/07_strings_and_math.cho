@@ -1,0 +1,27 @@
+// 07: String helpers (`ano "kotha"`) and math helpers (`ano "gonit"`)
+// Run: cho doura examples/07_strings_and_math.cho
+
+ano "mem"
+ano "kotha"
+ano "gonit"
+
+kaj shuru() {
+    a = jomi(4096)
+    shesh jomi_faka(&a)
+
+    // String operations from `kotha`
+    s = "Bangladesh"
+    dekhao("lomba(\"Bangladesh\") = " + lomba(s))
+    dekhao("shuru_hoy(\"Bangla\") = " + shuru_hoy(s, "Bangla"))
+    dekhao("kato(0, 6) = " + kato(&a, s, 0, 6))
+    dekhao("jora = " + jora(&a, "Salam ", s))
+
+    // Math operations from `gonit`
+    dekhao("boro(12, 42) = " + boro(12, 42))
+    dekhao("choto(12, 42) = " + choto(12, 42))
+    dekhao("porom(-99) = " + porom(-99))
+    dekhao("ghat(2, 10) = " + ghat(2, 10))
+    dekhao("goshagu(48, 18) = " + goshagu(48, 18))
+    dekhao("moulik(29) = " + moulik(29))
+    dekhao("moulik(30) = " + moulik(30))
+}

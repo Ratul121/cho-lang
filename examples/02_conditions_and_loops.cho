@@ -1,0 +1,47 @@
+// 02: Conditions (jodi/na), booleans (sotto/mittha), and loops (joto/ghur)
+// Run: cho doura examples/02_conditions_and_loops.cho
+
+kaj grade(marks) {
+    jodi marks >= 80 {
+        dao "A+"
+    } na jodi marks >= 70 {
+        dao "A"
+    } na jodi marks >= 60 {
+        dao "A-"
+    } na {
+        dao "F"
+    }
+}
+
+kaj shuru() {
+    // Conditional branching
+    dekhao("85 -> " + grade(85))
+    dekhao("72 -> " + grade(72))
+    dekhao("55 -> " + grade(55))
+
+    // Booleans: `sotto` (true) and `mittha` (false)
+    ok = sotto
+    jodi ok && !mittha {
+        dekhao("Boolean check passed!")
+    }
+
+    // `joto` = while loop (sum 1..10)
+    dhor i = 1
+    dhor sum = 0
+    joto i <= 10 {
+        sum += i
+        i += 1
+    }
+    dekhao("Sum 1..10 = " + sum)
+
+    // `ghur` = loop, `cholo` = continue, `tham` = break
+    dhor n = 0
+    dhor odd_sum = 0
+    ghur {
+        n += 1
+        jodi n > 10 { tham }
+        jodi n % 2 == 0 { cholo }
+        odd_sum += n
+    }
+    dekhao("Odd sum 1..10 = " + odd_sum)
+}

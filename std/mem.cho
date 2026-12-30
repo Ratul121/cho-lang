@@ -1,0 +1,82 @@
+// cho-lang standard library: Bump Arena & Banglish memory helpers (`ano "mem"`)
+
+baire kaj malloc(size: usize) -> *u8
+baire kaj free(ptr: *u8) -> nai
+
+rup Arena {
+    base: *u8,
+    cap: usize,
+    used: usize,
+}
+
+kaj arena_banao(cap: usize) -> Arena {
+    fix mem = malloc(cap)
+    dao Arena {
+        base: mem,
+        cap: cap,
+        used: 0,
+    }
+}
+
+kaj arena_alloc(a: *Arena, size: usize) -> *u8 {
+    fix aligned = (size + 7) & (~7)
+    jodi a.used + aligned > a.cap {
+        dao nai
+    }
+    fix ptr = a.base + a.used
+    a.used = a.used + aligned
+    dao ptr
+}
+
+kaj arena_reset(a: *Arena) -> nai {
+    a.used = 0
+}
+
+kaj arena_faka(a: *Arena) -> nai {
+    jodi a.base != nai {
+        free(a.base)
+        a.base = nai
+        a.cap = 0
+        a.used = 0
+    }
+}
+
+// Short Banglish memory helpers (no raw `malloc`/`free` or casts needed!)
+kaj jomi(cap: usize) -> Arena { dao arena_banao(cap) }
+kaj jomi_nao(a: *Arena, sz: usize) -> *u8 { dao arena_alloc(a, sz) }
+kaj jomi_faka(a: *Arena) { arena_faka(a) }
+kaj jomi_reset(a: *Arena) { arena_reset(a) }
+kaj faka(p: *u8) { free(p) }
+
+// Allocates a zero-filled array of `n` 64-bit numbers inside an Arena
+kaj jomi_shari(a: *Arena, n: i64) -> *i64 {
+    p = arena_alloc(a, (n * 8) as usize) as *i64
+    dhor i = 0
+    joto i < n {
+        p[i] = 0
+        i += 1
+    }
+    dao p
+}
+
+// Allocates a zero-filled byte buffer of `n` bytes inside an Arena
+kaj jomi_byte(a: *Arena, n: i64) -> *u8 {
+    p = arena_alloc(a, n as usize)
+    dhor i = 0
+    joto i < n {
+        p[i] = 0 as u8
+        i += 1
+    }
+    dao p
+}
+
+// Allocates a zero-filled standalone heap array of `n` 64-bit numbers
+kaj shari(n: i64) -> *i64 {
+    p = malloc((n * 8) as usize) as *i64
+    dhor i = 0
+    joto i < n {
+        p[i] = 0
+        i += 1
+    }
+    dao p
+}

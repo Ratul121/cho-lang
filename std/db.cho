@@ -1,0 +1,4 @@
+// cho-lang standard library: Short Banglish database bundle (`ano "db"`)
+// Re-exports `sqlite` and auto-links `-lsqlite3` via `joro "sqlite3"`.
+
+ano "sqlite"

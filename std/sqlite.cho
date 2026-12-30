@@ -1,0 +1,71 @@
+// cho-lang standard library: SQLite bundle (`ano "sqlite"`)
+// Automatically links `-lsqlite3` via `joro "sqlite3"`!
+
+joro "sqlite3"
+
+baire "sqlite3_open" kaj _sql_open(filename: *u8, pp_db: **u8) -> i32
+baire "sqlite3_close" kaj _sql_close(db: *u8) -> i32
+baire "sqlite3_exec" kaj _sql_exec(db: *u8, sql: *u8, cb: *u8, arg: *u8, errmsg: **u8) -> i32
+baire "sqlite3_prepare_v2" kaj _sql_prepare_v2(db: *u8, sql: *u8, nbyte: i32, pp_stmt: **u8, tail: **u8) -> i32
+baire "sqlite3_step" kaj _sql_step(stmt: *u8) -> i32
+baire "sqlite3_column_text" kaj _sql_column_text(stmt: *u8, col: i32) -> *u8
+baire "sqlite3_column_int" kaj _sql_column_int(stmt: *u8, col: i32) -> i32
+baire "sqlite3_finalize" kaj _sql_finalize(stmt: *u8) -> i32
+
+// Short, clean Banglish API
+kaj kholo(path: str) -> *u8 {
+    dhor db: *u8 = nai
+    jodi _sql_open(path, &db) != 0 {
+        jodi db != nai {
+            _sql_close(db)
+        }
+        dao nai
+    }
+    dao db
+}
+
+kaj bondho(db: *u8) {
+    jodi db != nai {
+        _sql_close(db)
+    }
+}
+
+kaj chalao(db: *u8, sql: str) -> bool {
+    dao _sql_exec(db, sql, nai, nai, nai) == 0
+}
+
+kaj khojo(db: *u8, sql: str) -> *u8 {
+    dhor stmt: *u8 = nai
+    jodi _sql_prepare_v2(db, sql, -1, &stmt, nai) != 0 {
+        dao nai
+    }
+    dao stmt
+}
+
+kaj porer(stmt: *u8) -> bool {
+    dao _sql_step(stmt) == 100
+}
+
+kaj lekha(stmt: *u8, col: i32) -> str {
+    dao _sql_column_text(stmt, col) as str
+}
+
+kaj shonkha(stmt: *u8, col: i32) -> i32 {
+    dao _sql_column_int(stmt, col)
+}
+
+kaj thamao(stmt: *u8) {
+    jodi stmt != nai {
+        _sql_finalize(stmt)
+    }
+}
+
+// Long-name aliases (backwards compatible)
+kaj db_kholo(path: str) -> *u8 { dao kholo(path) }
+kaj db_bondho(db: *u8) { bondho(db) }
+kaj sql_chalao(db: *u8, sql: str) -> bool { dao chalao(db, sql) }
+kaj query_banao(db: *u8, sql: str) -> *u8 { dao khojo(db, sql) }
+kaj porer_row(stmt: *u8) -> bool { dao porer(stmt) }
+kaj row_lekha(stmt: *u8, col: i32) -> str { dao lekha(stmt, col) }
+kaj row_shonkha(stmt: *u8, col: i32) -> i32 { dao shonkha(stmt, col) }
+kaj query_shesh(stmt: *u8) { thamao(stmt) }

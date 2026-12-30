@@ -1,0 +1,26 @@
+// 09: Bangladesh helpers (`ano "desh"`) — BDT taka formatting & phone validation
+// Run: cho doura examples/09_bangladesh_utils.cho
+
+ano "mem"
+ano "desh"
+
+kaj shuru() {
+    a = jomi(4096)
+    shesh jomi_faka(&a)
+
+    // BDT lakh/crore comma formatting
+    amounts = [500, 15000, 1234567, 10000000]
+    dhor i = 0
+    joto i < amounts.len {
+        dekhao(amounts[i] + " -> " + taka(&a, amounts[i]))
+        i += 1
+    }
+
+    // BD mobile number validation (01[3-9]XXXXXXXX)
+    phones = ["01712345678", "01987654321", "01212345678", "12345"]
+    i = 0
+    joto i < phones.len {
+        dekhao(phones[i] + " valid? " + phone_thik(phones[i]))
+        i += 1
+    }
+}

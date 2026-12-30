@@ -1,0 +1,149 @@
+// cho-lang standard library: Cross-platform POSIX TCP sockets (`std/net.cho`)
+// Works natively on BOTH macOS x86_64 (`__CHO_OS__ == 0`) and Linux x86_64 (`__CHO_OS__ == 1`)!
+
+baire kaj socket(domain: i32, sock_type: i32, protocol: i32) -> i32
+baire kaj setsockopt(fd: i32, level: i32, optname: i32, optval: *u8, optlen: i32) -> i32
+baire kaj bind(fd: i32, addr: *u8, addrlen: i32) -> i32
+baire kaj listen(fd: i32, backlog: i32) -> i32
+baire kaj accept(fd: i32, addr: *u8, addrlen: *i32) -> i32
+baire kaj read(fd: i32, buf: *u8, len: usize) -> i64
+baire kaj write(fd: i32, buf: *u8, len: usize) -> i64
+baire kaj close(fd: i32) -> i32
+baire kaj fcntl(fd: i32, cmd: i32, arg: i32) -> i32
+baire kaj signal(sig: i32, handler: *u8) -> *u8
+
+kaj ignore_sigpipe() {
+    // SIGPIPE = 13, SIG_IGN = 1 on both macOS and Linux
+    signal(13, 1 as *u8)
+}
+
+kaj tcp_set_nonblock(fd: i32) {
+    // F_GETFL = 3, F_SETFL = 4, O_NONBLOCK = 4 (macOS) / 2048 (Linux)
+    fix flags = fcntl(fd, 3, 0)
+    jodi flags >= 0 {
+        dhor nb: i32 = 4
+        jodi __CHO_OS__ == 1 { nb = 2048 }
+        fcntl(fd, 4, flags | nb)
+    }
+}
+
+kaj tcp_set_nodelay(fd: i32) {
+    dhor opt: i32 = 1
+    // IPPROTO_TCP = 6, TCP_NODELAY = 1
+    setsockopt(fd, 6, 1, (&opt) as *u8, 4)
+}
+
+kaj tcp_set_nosigpipe(fd: i32) {
+    jodi __CHO_OS__ == 0 {
+        dhor opt: i32 = 1
+        // macOS SOL_SOCKET = 65535, SO_NOSIGPIPE = 4130
+        setsockopt(fd, 65535, 4130, (&opt) as *u8, 4)
+    }
+}
+
+kaj tcp_listen_reuse(port: i32) -> i32 {
+    fix fd = socket(2, 1, 0)
+    jodi fd < 0 { dao -1 }
+
+    dhor opt: i32 = 1
+    dhor sol_socket: i32 = 65535
+    dhor so_reuseaddr: i32 = 4
+    dhor so_reuseport: i32 = 512
+    jodi __CHO_OS__ == 1 {
+        sol_socket = 1
+        so_reuseaddr = 2
+        so_reuseport = 15
+    }
+    setsockopt(fd, sol_socket, so_reuseaddr, (&opt) as *u8, 4)
+    setsockopt(fd, sol_socket, so_reuseport, (&opt) as *u8, 4)
+    tcp_set_nodelay(fd)
+    tcp_set_nonblock(fd)
+
+    dhor addr: [u8; 16]
+    jodi __CHO_OS__ == 0 {
+        addr[0] = 16 as u8
+        addr[1] = 2 as u8
+    } na {
+        addr[0] = 2 as u8
+        addr[1] = 0 as u8
+    }
+    addr[2] = ((port >> 8) & 255) as u8
+    addr[3] = (port & 255) as u8
+
+    fix rc = bind(fd, addr as *u8, 16)
+    jodi rc < 0 {
+        close(fd)
+        dao -2
+    }
+
+    fix lrc = listen(fd, 4096)
+    jodi lrc < 0 {
+        close(fd)
+        dao -3
+    }
+
+    dao fd
+}
+
+kaj tcp_listen(port: i32) -> i32 {
+    // AF_INET = 2, SOCK_STREAM = 1
+    fix fd = socket(2, 1, 0)
+    jodi fd < 0 {
+        dao -1
+    }
+
+    dhor opt: i32 = 1
+    dhor sol_socket: i32 = 65535
+    dhor so_reuseaddr: i32 = 4
+    jodi __CHO_OS__ == 1 {
+        // Linux values
+        sol_socket = 1
+        so_reuseaddr = 2
+    }
+    setsockopt(fd, sol_socket, so_reuseaddr, (&opt) as *u8, 4)
+
+    dhor addr: [u8; 16]
+    jodi __CHO_OS__ == 0 {
+        // macOS sockaddr_in: sin_len=16, sin_family=AF_INET(2)
+        addr[0] = 16 as u8
+        addr[1] = 2 as u8
+    } na {
+        // Linux sockaddr_in: sin_family=AF_INET(2) little-endian u16
+        addr[0] = 2 as u8
+        addr[1] = 0 as u8
+    }
+    // sin_port in network byte order (big-endian)
+    addr[2] = ((port >> 8) & 255) as u8
+    addr[3] = (port & 255) as u8
+    // sin_addr = 0.0.0.0 (already zero-initialized)
+
+    fix rc = bind(fd, addr as *u8, 16)
+    jodi rc < 0 {
+        close(fd)
+        dao -2
+    }
+
+    fix lrc = listen(fd, 128)
+    jodi lrc < 0 {
+        close(fd)
+        dao -3
+    }
+
+    dao fd
+}
+
+kaj tcp_accept(server_fd: i32) -> i32 {
+    dao accept(server_fd, nai, nai)
+}
+
+kaj tcp_read(client_fd: i32, buf: *u8, cap: usize) -> i64 {
+    dao read(client_fd, buf, cap)
+}
+
+kaj tcp_write(client_fd: i32, buf: *u8, len: usize) -> i64 {
+    dao write(client_fd, buf, len)
+}
+
+kaj tcp_close(fd: i32) -> nai {
+    close(fd)
+}

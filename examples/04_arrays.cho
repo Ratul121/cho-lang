@@ -1,0 +1,56 @@
+// 04: First-class arrays — literals, repeat-fill, 2D grids, and .len
+// Run: cho doura examples/04_arrays.cho
+
+kaj sum_1d(arr, n) {
+    dhor s = 0
+    dhor i = 0
+    joto i < n {
+        s += arr[i]
+        i += 1
+    }
+    dao s
+}
+
+kaj sum_2d(grid, rows, cols) {
+    dhor s = 0
+    dhor r = 0
+    joto r < rows {
+        dhor c = 0
+        joto c < cols {
+            s += grid[r][c]
+            c += 1
+        }
+        r += 1
+    }
+    dao s
+}
+
+kaj shuru() {
+    // 1D array literal & `.len`
+    nums = [10, 20, 30, 40]
+    dekhao("nums.len = " + nums.len + ", sum = " + sum_1d(nums, nums.len))
+
+    // Repeat-fill arrays: [value; count]
+    zeros = [0; 5]
+    neg = [-1; 4]
+    dekhao("zeros[4] = " + zeros[4] + ", neg sum = " + sum_1d(neg, neg.len))
+
+    // Array of strings
+    shahar = ["Dhaka", "Chattogram", "Sylhet", "Rajshahi"]
+    dhor i = 0
+    joto i < shahar.len {
+        dekhao("City #" + (i + 1) + ": " + shahar[i])
+        i += 1
+    }
+
+    // 2D array literal & 2D repeat-fill grid
+    mat = [
+        [1, 2, 3],
+        [4, 5, 6],
+    ]
+    board = [[0; 3]; 3]
+    board[1][2] = 42
+
+    dekhao("mat sum = " + sum_2d(mat, 2, 3))
+    dekhao("board[1][2] = " + board[1][2])
+}

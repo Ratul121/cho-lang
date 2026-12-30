@@ -1,0 +1,111 @@
+// cho-lang standard library: C-string helpers backed by Arena (`std/str.cho`)
+
+ano "std/mem"
+
+kaj str_len(s: *u8) -> usize {
+    dhor i: usize = 0
+    joto s[i] != (0 as u8) {
+        i += 1
+    }
+    dao i
+}
+
+kaj str_eq(a: *u8, b: *u8) -> bool {
+    dhor i: usize = 0
+    ghur {
+        fix ca = a[i]
+        fix cb = b[i]
+        jodi ca != cb {
+            dao mittha
+        }
+        jodi ca == (0 as u8) {
+            dao sotto
+        }
+        i += 1
+    }
+    dao mittha
+}
+
+kaj str_starts_with(s: *u8, prefix: *u8) -> bool {
+    dhor i: usize = 0
+    ghur {
+        fix cp = prefix[i]
+        jodi cp == (0 as u8) {
+            dao sotto
+        }
+        jodi s[i] != cp {
+            dao mittha
+        }
+        i += 1
+    }
+    dao mittha
+}
+
+kaj str_copy_slice(arena: *Arena, src: *u8, start: usize, len: usize) -> *u8 {
+    fix dst = arena_alloc(arena, len + 1)
+    dhor i: usize = 0
+    joto i < len {
+        dst[i] = src[start + i]
+        i += 1
+    }
+    dst[len] = 0 as u8
+    dao dst
+}
+
+kaj str_concat(arena: *Arena, a: *u8, b: *u8) -> *u8 {
+    fix la = str_len(a)
+    fix lb = str_len(b)
+    fix dst = arena_alloc(arena, la + lb + 1)
+    dhor i: usize = 0
+    joto i < la {
+        dst[i] = a[i]
+        i += 1
+    }
+    dhor j: usize = 0
+    joto j < lb {
+        dst[la + j] = b[j]
+        j += 1
+    }
+    dst[la + lb] = 0 as u8
+    dao dst
+}
+
+kaj str_from_i64(arena: *Arena, n: i64) -> *u8 {
+    dhor tmp: [u8; 32]
+    dhor num = n
+    dhor neg = mittha
+    jodi num < 0 {
+        neg = sotto
+        num = -num
+    }
+    jodi num == 0 {
+        fix res = arena_alloc(arena, 2)
+        res[0] = 48 as u8
+        res[1] = 0 as u8
+        dao res
+    }
+    dhor pos: usize = 0
+    joto num > 0 {
+        fix digit = (num % 10) + 48
+        tmp[pos] = digit as u8
+        pos += 1
+        num /= 10
+    }
+    dhor total = pos
+    jodi neg {
+        total += 1
+    }
+    fix dst = arena_alloc(arena, total + 1)
+    dhor out_i: usize = 0
+    jodi neg {
+        dst[0] = 45 as u8
+        out_i = 1
+    }
+    dhor k: usize = 0
+    joto k < pos {
+        dst[out_i + k] = tmp[pos - 1 - k]
+        k += 1
+    }
+    dst[total] = 0 as u8
+    dao dst
+}
