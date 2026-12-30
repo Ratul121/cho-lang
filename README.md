@@ -1,11 +1,26 @@
 <p align="center">
-  <img src="assets/logo.png" alt="cho-lang logo" width="160" />
+  <img src="public/assets/cover.png" alt="Cho — A Banglish Programming Language" width="100%" />
 </p>
 
-<h1 align="center">cho-lang</h1>
+<p align="center">
+  <a href="https://github.com/Ratul121/cho-lang/releases">
+    <img src="https://img.shields.io/github/v/release/Ratul121/cho-lang?style=flat-square&color=38bdf8&labelColor=111119" alt="Latest Release" />
+  </a>
+  <a href="https://github.com/Ratul121/cho-lang/stargazers">
+    <img src="https://img.shields.io/github/stars/Ratul121/cho-lang?style=flat-square&color=6366f1&labelColor=111119" alt="GitHub Stars" />
+  </a>
+  <img src="https://img.shields.io/badge/targets-macOS%20%7C%20Linux%20x86--64-a855f7?style=flat-square&labelColor=111119" alt="Targets: macOS | Linux x86-64" />
+  <img src="https://img.shields.io/badge/backend-raw%20x86--64%20(zero%20LLVM)-38bdf8?style=flat-square&labelColor=111119" alt="Backend: raw x86-64 (zero LLVM)" />
+</p>
 
 <p align="center">
-  A fast, clean <strong>Banglish</strong> &amp; <strong>Bangla Unicode</strong> systems programming language that compiles directly to native <strong>x86-64 machine code</strong> for macOS and Linux — no VM, no interpreter, and no runtime overhead.
+  A <strong>Banglish programming language</strong> that compiles directly to native <strong>x86-64 machine code</strong> for macOS and Linux — no VM, no interpreter, and no runtime overhead.
+</p>
+
+<p align="center">
+  <a href="https://ratul121.github.io/cho-lang/">Website</a> &middot;
+  <a href="https://ratul121.github.io/cho-lang/llms.txt">LLM Guide (<code>llms.txt</code>)</a> &middot;
+  <a href="https://github.com/Ratul121/cho-lang/releases">Releases</a>
 </p>
 
 ---

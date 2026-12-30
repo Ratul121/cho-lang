@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Cho — A Banglish Programming Language</title>
+  <meta name="description" content="A Banglish programming language that compiles straight to x86-64 machine code for macOS and Linux." />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0f;
+      --surface: #111119;
+      --surface-2: #171722;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f4f8;
+      --muted: #9aa0b4;
+      --cyan: #38bdf8;
+      --indigo: #6366f1;
+      --violet: #a855f7;
+      --kw: #c084fc;
+      --fn: #38bdf8;
+      --str: #7dd3fc;
+      --num: #a5b4fc;
+      --cm: #6b7280;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --max-w: 960px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Noto Sans Bengali", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Noto Sans Bengali", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    .container {
+      width: min(100% - 2rem, var(--max-w));
+      margin-inline: auto;
+    }
+
+    /* Navbar */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(10, 10, 15, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 60px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-gh {
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      font-weight: 500;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .nav-gh:hover {
+      border-color: var(--cyan);
+      background: var(--surface-2);
+    }
+
+    /* Hero */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .hero {
+      padding: clamp(3rem, 7vw, 5.25rem) 0 2.5rem;
+      text-align: center;
+    }
+
+    .hero-logo {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 1.25rem;
+      display: block;
+    }
+
+    .hero-sub {
+      margin: 0 auto 1.75rem;
+      max-width: 54ch;
+      color: var(--muted);
+      font-size: clamp(1rem, 2.2vw, 1.15rem);
+    }
+
+    .install-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      max-width: 680px;
+      margin: 0 auto 0.5rem;
+      padding: 0.6rem 0.6rem 0.6rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      text-align: left;
+    }
+
+    .install-bar code {
+      font-family: var(--font-mono);
+      font-size: clamp(0.75rem, 1.8vw, 0.86rem);
+      color: #e5e7eb;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+
+    .install-bar code::-webkit-scrollbar {
+      display: none;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #0a0a0f;
+      background: linear-gradient(120deg, var(--cyan), #818cf8);
+      border: 0;
+      border-radius: 7px;
+      padding: 0.45rem 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      opacity: 0.92;
+    }
+
+    .copy-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Sections */
+    section {
+      padding: clamp(2.5rem, 5vw, 4rem) 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-title {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.35rem, 3vw, 1.7rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .section-lead {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Usage cards */
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .cmd-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.1rem;
+    }
+
+    .cmd-card .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .cmd-card code {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--cyan);
+      word-break: break-word;
+    }
+
+    .alt-note {
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .alt-note code {
+      font-family: var(--font-mono);
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.4rem;
+      border-radius: 5px;
+      font-size: 0.82rem;
+    }
+
+    /* Code tabs */
+    .code-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem 0.75rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .tablist {
+      display: flex;
+      gap: 0.25rem;
+      flex-shrink: 0;
+    }
+
+    .tab {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 0.32rem 0.7rem;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab:hover {
+      color: var(--text);
+    }
+
+    .tab[aria-selected="true"] {
+      color: var(--text);
+      background: rgba(99, 102, 241, 0.18);
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+
+    .code-copy {
+      flex-shrink: 0;
+      font: inherit;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 0.28rem 0.65rem;
+      cursor: pointer;
+    }
+
+    .code-copy:hover {
+      color: var(--text);
+      border-color: var(--cyan);
+    }
+
+    .code-panel {
+      margin: 0;
+      padding: 1.15rem 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: #e5e7eb;
+    }
+
+    .code-panel[hidden] {
+      display: none;
+    }
+
+    .kw { color: var(--kw); font-weight: 500; }
+    .fn { color: var(--fn); }
+    .st { color: var(--str); }
+    .nm { color: var(--num); }
+    .cm { color: var(--cm); }
+
+    /* Responsive tables */
+    .docs-stack {
+      display: grid;
+      gap: 2rem;
+    }
+
+    .table-title {
+      margin: 0 0 0.75rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      container-type: inline-size;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+    }
+
+    thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      text-align: left;
+      padding: 0.7rem 1rem;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody th,
+    tbody td {
+      text-align: left;
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody th {
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    td code,
+    th code {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      padding: 0.1rem 0.35rem;
+      border-radius: 5px;
+    }
+
+    td.muted {
+      color: var(--muted);
+    }
+
+    @container (width < 560px) {
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tbody tr {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+
+      tbody tr:last-child {
+        border-bottom: 0;
+      }
+
+      tbody th,
+      tbody td {
+        border: 0;
+        padding: 0.2rem 0;
+      }
+
+      tbody th {
+        margin-bottom: 0.2rem;
+      }
+
+      table.kw-table td:nth-child(2)::before {
+        content: "Bangla: ";
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      table.kw-table td:nth-child(3)::before {
+        content: "Use: ";
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      table.std-table td:nth-child(2)::before {
+        content: "API: ";
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.75rem 0 2.5rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 1.25rem;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    @media (max-width: 720px) {
+      .cmd-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-links a:not(.nav-gh) {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .copy-btn, .nav-gh {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#" aria-label="Home">
+        <img src="assets/logo.png" alt="Cho" width="28" height="28" />
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#install">Usage</a>
+        <a href="#examples">Examples</a>
+        <a href="#docs">Docs</a>
+        <a href="llms.txt">LLM Guide</a>
+        <a class="nav-gh" href="https://github.com/Ratul121/cho-lang" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container hero">
+      <h1 class="sr-only">Cho</h1>
+      <img class="hero-logo" src="assets/logo.png" alt="Cho" width="88" height="88" />
+      <p class="hero-sub">A Banglish programming language. Compiles straight to x86-64 machine code.</p>
+
+      <div class="install-bar">
+        <code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/Ratul121/cho-lang/main/install.sh | sh</code>
+        <button class="copy-btn" type="button" data-copy="#install-cmd">Copy</button>
+      </div>
+
+      <div class="install-bar" style="margin: 0.75rem auto 0;">
+        <code id="llm-url">https://ratul121.github.io/cho-lang/llms.txt</code>
+        <div style="display:flex; gap:0.45rem; flex-shrink:0;">
+          <a class="code-copy" href="llms.txt" style="display:inline-flex; align-items:center;">Open</a>
+          <button class="copy-btn" type="button" data-copy="#llm-url">Copy LLM Link</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="install">
+      <div class="container">
+        <h2 class="section-title">Usage</h2>
+        <p class="section-lead">Single binary. Built-in standard library.</p>
+
+        <div class="cmd-grid">
+          <div class="cmd-card">
+            <div class="label">Run immediately</div>
+            <code>cho doura app.cho</code>
+          </div>
+          <div class="cmd-card">
+            <div class="label">Build native binary</div>
+            <code>cho banao app.cho -o app</code>
+          </div>
+          <div class="cmd-card">
+            <div class="label">Check syntax &amp; types</div>
+            <code>cho dekho app.cho</code>
+          </div>
+        </div>
+
+        <p class="alt-note">
+          Linux VPS static binary: <code>cho banao app.cho --target linux-x64 --standalone -o app</code>
+          &nbsp;&middot;&nbsp;
+          Cargo: <code>cargo install --git https://github.com/Ratul121/cho-lang</code>
+        </p>
+      </div>
+    </section>
+
+    <section id="examples">
+      <div class="container">
+        <h2 class="section-title">Quick Start</h2>
+        <p class="section-lead">Clean syntax. Auto-typed variables. Zero boilerplate.</p>
+
+        <div class="code-box">
+          <div class="code-head">
+            <div class="tablist" role="tablist" aria-label="Code examples">
+              <button class="tab" type="button" role="tab" id="tab-hello" aria-selected="true" aria-controls="panel-hello">Hello</button>
+              <button class="tab" type="button" role="tab" id="tab-arrays" aria-selected="false" aria-controls="panel-arrays">Arrays</button>
+              <button class="tab" type="button" role="tab" id="tab-structs" aria-selected="false" aria-controls="panel-structs">Structs</button>
+              <button class="tab" type="button" role="tab" id="tab-concurrency" aria-selected="false" aria-controls="panel-concurrency">Threads</button>
+              <button class="tab" type="button" role="tab" id="tab-bangla" aria-selected="false" aria-controls="panel-bangla">বাংলা</button>
+            </div>
+            <button class="code-copy" type="button" id="code-copy-btn">Copy</button>
+          </div>
+
+<pre class="code-panel" id="panel-hello" role="tabpanel" aria-labelledby="tab-hello"><code><span class="kw">ano</span> <span class="st">"io"</span>
+
+<span class="kw">kaj</span> <span class="fn">jog</span>(a, b) {
+    <span class="kw">dao</span> a + b
+}
+
+<span class="kw">kaj</span> <span class="fn">shuru</span>() {
+    nam = <span class="fn">nao</span>(<span class="st">"Name: "</span>)
+    age = <span class="fn">num</span>(<span class="st">"Age: "</span>)
+    <span class="fn">dekhao</span>(<span class="st">"Salam "</span> + nam + <span class="st">", age "</span> + age)
+    <span class="fn">dekhao</span>(<span class="fn">jog</span>(<span class="nm">10</span>, <span class="nm">32</span>))
+}</code></pre>
+
+<pre class="code-panel" id="panel-arrays" role="tabpanel" aria-labelledby="tab-arrays" hidden><code><span class="kw">kaj</span> <span class="fn">shuru</span>() {
+    nums = [<span class="nm">10</span>, <span class="nm">20</span>, <span class="nm">30</span>, <span class="nm">40</span>]
+    zeros = [<span class="nm">0</span>; <span class="nm">6</span>]
+    grid = [[<span class="nm">0</span>; <span class="nm">3</span>]; <span class="nm">3</span>]
+    grid[<span class="nm">1</span>][<span class="nm">2</span>] = <span class="nm">42</span>
+
+    <span class="kw">dhor</span> sum = <span class="nm">0</span>
+    <span class="kw">dhor</span> i = <span class="nm">0</span>
+    <span class="kw">joto</span> i &lt; nums.len {
+        sum += nums[i]
+        i += <span class="nm">1</span>
+    }
+    <span class="fn">dekhao</span>(<span class="st">"sum="</span> + sum + <span class="st">" grid="</span> + grid[<span class="nm">1</span>][<span class="nm">2</span>])
+}</code></pre>
+
+<pre class="code-panel" id="panel-structs" role="tabpanel" aria-labelledby="tab-structs" hidden><code><span class="kw">rup</span> Bindu {
+    x: i64,
+    y: i64,
+}
+
+<span class="kw">jat</span> Status {
+    Ok = <span class="nm">200</span>,
+    NotFound = <span class="nm">404</span>,
+}
+
+<span class="kw">kaj</span> <span class="fn">shuru</span>() {
+    <span class="kw">dhor</span> p = Bindu { x: <span class="nm">10</span>, y: <span class="nm">20</span> }
+    p.x += <span class="nm">5</span>
+    <span class="fn">dekhao</span>(p.x + <span class="st">","</span> + p.y + <span class="st">" -> "</span> + (Status.Ok <span class="kw">as</span> i64))
+}</code></pre>
+
+<pre class="code-panel" id="panel-concurrency" role="tabpanel" aria-labelledby="tab-concurrency" hidden><code><span class="kw">ano</span> <span class="st">"thread"</span>
+
+<span class="kw">rup</span> Ctx { count: i64 }
+
+<span class="kw">kaj</span> <span class="fn">worker</span>(raw: *u8) -&gt; *u8 {
+    <span class="kw">fix</span> ctx = raw <span class="kw">as</span> *Ctx
+    <span class="kw">dhor</span> i = <span class="nm">0</span>
+    <span class="kw">joto</span> i &lt; <span class="nm">100000</span> {
+        <span class="fn">atomic_add</span>(&amp;ctx.count, <span class="nm">1</span>)
+        i += <span class="nm">1</span>
+    }
+    <span class="kw">dao</span> <span class="kw">nai</span>
+}
+
+<span class="kw">kaj</span> <span class="fn">shuru</span>() {
+    <span class="kw">dhor</span> ctx = Ctx { count: <span class="nm">0</span> }
+    t1 = <span class="fn">thread_start</span>(&amp;worker, (&amp;ctx) <span class="kw">as</span> *u8)
+    t2 = <span class="fn">thread_start</span>(&amp;worker, (&amp;ctx) <span class="kw">as</span> *u8)
+    <span class="fn">thread_wait</span>(t1)
+    <span class="fn">thread_wait</span>(t2)
+    <span class="fn">dekhao</span>(ctx.count) <span class="cm">// 200000</span>
+}</code></pre>
+
+<pre class="code-panel" id="panel-bangla" role="tabpanel" aria-labelledby="tab-bangla" hidden><code><span class="kw">গঠন</span> ছাত্র {
+    নাম: str,
+    নম্বর: i64,
+}
+
+<span class="kw">কাজ</span> <span class="fn">শুরু</span>() {
+    স = ছাত্র { নাম: <span class="st">"রাতুল"</span>, নম্বর: <span class="nm">৯২</span> }
+    <span class="kw">যদি</span> স.নম্বর &gt;= <span class="nm">৮০</span> {
+        <span class="fn">দেখাও</span>(স.নাম + <span class="st">": A+"</span>)
+    }
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="docs">
+      <div class="container">
+        <h2 class="section-title">Quick Docs</h2>
+        <p class="section-lead">Everything you need on one page.</p>
+
+        <div class="docs-stack">
+          <div>
+            <h3 class="table-title" id="kw-caption">Keywords</h3>
+            <div tabindex="0" role="region" aria-labelledby="kw-caption" class="table-wrapper">
+              <table class="kw-table">
+                <thead>
+                  <tr>
+                    <th>Banglish</th>
+                    <th>Bangla</th>
+                    <th>Meaning</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><th><code>dhor</code> / <code>fix</code></th><td>ধরো / স্থির</td><td class="muted">mutable / constant variable</td></tr>
+                  <tr><th><code>kaj</code> / <code>dao</code></th><td>কাজ / ফেরত</td><td class="muted">function / return</td></tr>
+                  <tr><th><code>jodi</code> / <code>na</code></th><td>যদি / নাহলে</td><td class="muted">if / else</td></tr>
+                  <tr><th><code>joto</code> / <code>ghur</code></th><td>যতক্ষণ / ঘুরো</td><td class="muted">while / loop</td></tr>
+                  <tr><th><code>tham</code> / <code>cholo</code></th><td>থামো / চলতে_থাক</td><td class="muted">break / continue</td></tr>
+                  <tr><th><code>rup</code> / <code>jat</code></th><td>গঠন / ধরন</td><td class="muted">struct / enum</td></tr>
+                  <tr><th><code>shesh</code></th><td>শেষে</td><td class="muted">defer (runs on scope exit)</td></tr>
+                  <tr><th><code>ano</code></th><td>আনো</td><td class="muted">import bundle or file</td></tr>
+                  <tr><th><code>baire</code> / <code>joro</code></th><td>বাইরে / জোড়ো</td><td class="muted">C extern / auto-link library</td></tr>
+                  <tr><th><code>sotto</code> / <code>mittha</code> / <code>nai</code></th><td>সত্য / মিথ্যা / খালি</td><td class="muted">true / false / null or void</td></tr>
+                  <tr><th><code>shuru</code></th><td>শুরু</td><td class="muted">entry point</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="table-title" id="std-caption">Standard Library</h3>
+            <div tabindex="0" role="region" aria-labelledby="std-caption" class="table-wrapper">
+              <table class="std-table">
+                <thead>
+                  <tr>
+                    <th>Import</th>
+                    <th>Functions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><th><code>built-in</code></th><td class="muted"><code>dekhao</code>, <code>lekho</code>, <code>atomic_add</code>, <code>sizeof</code></td></tr>
+                  <tr><th><code>ano "io"</code></th><td class="muted"><code>nao</code>, <code>num</code>, <code>nao_line</code>, <code>nao_shonkha</code></td></tr>
+                  <tr><th><code>ano "mem"</code></th><td class="muted"><code>jomi</code>, <code>jomi_nao</code>, <code>jomi_shari</code>, <code>jomi_byte</code>, <code>jomi_reset</code>, <code>jomi_faka</code></td></tr>
+                  <tr><th><code>ano "kotha"</code></th><td class="muted"><code>lomba</code>, <code>shuru_hoy</code>, <code>kato</code>, <code>jora</code>, <code>borno</code>, <code>chinho</code></td></tr>
+                  <tr><th><code>ano "gonit"</code></th><td class="muted"><code>boro</code>, <code>choto</code>, <code>porom</code>, <code>ghat</code>, <code>mod_ghat</code>, <code>goshagu</code>, <code>moulik</code></td></tr>
+                  <tr><th><code>ano "sqlite"</code></th><td class="muted"><code>kholo</code>, <code>bondho</code>, <code>chalao</code>, <code>khojo</code>, <code>porer</code>, <code>lekha</code>, <code>shonkha</code>, <code>thamao</code></td></tr>
+                  <tr><th><code>ano "desh"</code></th><td class="muted"><code>taka</code>, <code>phone_thik</code></td></tr>
+                  <tr><th><code>ano "net"</code></th><td class="muted"><code>tcp_listen</code>, <code>tcp_listen_reuse</code>, <code>tcp_accept</code>, <code>tcp_read</code>, <code>tcp_write</code>, <code>tcp_close</code></td></tr>
+                  <tr><th><code>ano "http"</code></th><td class="muted"><code>http_parse_req</code>, <code>http_send_json</code>, <code>http_send_keepalive_json</code>, <code>http_send_text</code></td></tr>
+                  <tr><th><code>ano "thread"</code></th><td class="muted"><code>cpu_count</code>, <code>thread_start</code>, <code>thread_wait</code>, <code>thread_sleep_ms</code>, <code>Tala</code></td></tr>
+                  <tr><th><code>ano "poller"</code></th><td class="muted"><code>poller_banao</code>, <code>poller_joro</code>, <code>poller_bad</code>, <code>poller_opekkha</code>, <code>poller_bondho</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>Cho</span>
+      <div class="footer-links">
+        <a href="llms.txt">LLM Guide</a>
+        <a href="https://github.com/Ratul121/cho-lang" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Ratul121/cho-lang/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      }).catch(() => {});
+    }
+
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const el = document.querySelector(btn.getAttribute("data-copy"));
+        if (el) copyText(el.textContent.trim(), btn);
+      });
+    });
+
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+        panels.forEach((p) => { p.hidden = p.id !== tab.getAttribute("aria-controls"); });
+      });
+    });
+
+    document.getElementById("code-copy-btn").addEventListener("click", (e) => {
+      const active = panels.find((p) => !p.hidden);
+      if (active) copyText(active.textContent, e.currentTarget);
+    });
+  </script>
+</body>
+</html>

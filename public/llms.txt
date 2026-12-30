@@ -1,0 +1,522 @@
+# Cho — Complete Language Guide & LLM Reference
+
+> Cho is a fast, clean **Banglish** and **Bangla Unicode** systems programming language compiled directly to native **x86-64 machine code** for macOS (Mach-O 64-bit) and Linux (ELF64 relocatable `.o` and zero-linker `--standalone` static executables). Zero LLVM, zero C transpiler, zero VM, zero external assembler. The compiler ships as a single self-contained binary with the entire standard library embedded.
+
+- **Repository:** https://github.com/Ratul121/cho-lang
+- **Releases:** https://github.com/Ratul121/cho-lang/releases
+- **Website:** https://ratul121.github.io/cho-lang/
+- **This Guide:** https://ratul121.github.io/cho-lang/llms.txt
+- **File extension:** `.cho`
+
+---
+
+## 1. Installation & CLI
+
+### Install (macOS & Linux — no Rust/Cargo/git needed)
+```sh
+curl -fsSL https://raw.githubusercontent.com/Ratul121/cho-lang/main/install.sh | sh
+```
+
+### Install via Cargo
+```sh
+cargo install --git https://github.com/Ratul121/cho-lang
+```
+
+### System linker (for programs linking libc / sqlite3)
+- macOS: `xcode-select --install`
+- Linux (Ubuntu/Debian): `sudo apt update && sudo apt install -y build-essential libsqlite3-dev`
+- Note: Linux `--standalone` executables require no linker or libc.
+
+### CLI Commands
+| Command | Aliases | Purpose |
+| :--- | :--- | :--- |
+| `cho doura <file.cho>` | `run`, `দৌড়া` | Compile and execute immediately |
+| `cho banao <file.cho>` | `build`, `বানাও` | Compile to a native executable or `.o` file |
+| `cho dekho <file.cho>` | `check`, `দেখো` | Lex, parse, and type-check only |
+
+### CLI Options
+- `-o, --output <path>` — output binary/object path
+- `-O0` / `-O1` — optimization level (default `-O1`: constant folding, DCE, linear-scan register allocation)
+- `--serious` — English diagnostics instead of default Banglish diagnostics
+- `--target <macos-x64|linux-x64>` — target platform (default: host)
+- `--emit-obj` — emit only relocatable `.o` file
+- `--standalone` — emit zero-linker static Linux x86-64 ELF64 executable (no libc/extern calls allowed)
+- `-l <lib>` — link an extra C library (usually unnecessary when a bundle uses `joro "<lib>"`)
+- `--dump-ast`, `--dump-ir`, `--dump-hex`, `--keep-obj` — compiler inspection flags
+- `-V, --version`, `-h, --help`
+
+---
+
+## 2. Critical Rules for Writing Valid Cho Code
+
+Follow every rule strictly:
+
+1. **Use ONLY the short Banglish keywords or Bangla Unicode equivalents.**
+   - Valid Banglish: `dhor`, `fix`, `kaj`, `dao`, `jodi`, `na`, `joto`, `ghur`, `tham`, `cholo`, `rup`, `jat`, `shesh`, `baire`, `joro`, `ano`, `shuru`, `sotto`, `mittha`, `nai`, `as`, `sizeof`.
+   - Do **NOT** use removed legacy long keywords (`dhoro`, `sthir`, `ferot`, `nahole`, `jotokkhon`, `ghuro`, `thamo`, `cholte_thak`, `gothon`, `dhoron`, `sheshe`, `shotti`, `mithha`, `khali`, `ha`, `mitha`). Those are syntax errors.
+2. **Entry point:** Every executable program must define `kaj shuru()` (or `কাজ শুরু()`). Return type may be omitted (`nai`), `i32`, or `i64`. No parameters are allowed on `shuru()`.
+3. **Optional newlines (Go-style):** Semicolons are auto-inserted at line breaks after statement-ending tokens. If a binary expression spans multiple lines, put the operator (`+`, `&&`, `||`, etc.) at the **END** of the previous line, never at the start of the next line.
+4. **Printing:** Use built-in `dekhao(x)` (prints value + newline) or `lekho(x)` (prints inline). Do **not** call `printf` unless specifically doing C FFI formatting.
+5. **String concatenation:** JS-style `+` automatically concatenates `str` with `str`, integers, `bool` (`"sotto"`/`"mittha"`), and pointers. Use `==` and `!=` to compare `str` values (uses `strcmp`).
+6. **Variables & types:**
+   - First assignment auto-declares a mutable variable: `x = 10`, `nam = "Ratul"`, `ok = sotto`.
+   - `dhor x = 10` explicitly declares a mutable variable (can annotate: `dhor x: i64 = 10`).
+   - `fix x = 10` declares an immutable constant (reassigning or `+=` is a compile error `E0202`).
+   - Uninitialized typed scalars default to `0` / `mittha` / `nai`; uninitialized structs/arrays are zero-initialized.
+7. **Functions & polymorphism:**
+   - Untyped functions (`kaj add(a, b) { dao a + b }`) auto-adopt parameter/return types and specialize per call signature.
+   - Functions that **return a struct by value** should declare explicit parameter and return types (e.g. `kaj make_point(x: i64, y: i64) -> Point`).
+   - Forward calls and recursion are supported (functions can be declared in any order).
+8. **Arrays:**
+   - Literals: `[10, 20, 30]`, `["Dhaka", "Sylhet"]`, `[Bindu { x: 1, y: 2 }, Bindu { x: 3, y: 4 }]`.
+   - Repeat-fill: `[0; 6]`, `[-1; 10]`, `[[0; 11]; 6]`. Repeat count **must** be a positive integer literal.
+   - Empty array literal `[]` is disallowed (`E0109`).
+   - Length: `arr.len` returns compile-time `i64` length for fixed-size arrays.
+   - 2D indexing: `dp[i][w]`.
+   - Arrays auto-decay to pointers (`*T` or `*[T; M]`) when passed to functions or stored in struct literal fields.
+9. **Pointers & casts:**
+   - `&x` takes address of a variable, field, or array element.
+   - `&func_name` takes a function pointer (`*u8`) for callbacks like `thread_start(&worker, arg)`.
+   - `*p` dereferences a pointer; `p.field` auto-dereferences struct pointers.
+   - Cast explicitly with `expr as Type`.
+   - No runtime bounds checking or GC — always validate indices/lengths and check pointers against `nai`.
+10. **Memory management:**
+    - Use `shesh <stmt_or_block>` for LIFO cleanup on scope exit (runs even on early `dao` or `tham`).
+    - For servers/long-running loops, use a reusable `Arena` (`jomi(cap)`) + `jomi_reset(&a)` + `shesh jomi_faka(&a)` rather than unbounded `+` string concatenation.
+11. **Compile-time OS constant:** `__CHO_OS__` is `0` on macOS x86_64 and `1` on Linux x86_64. Dead `jodi __CHO_OS__ == ...` branches are eliminated at compile time in both `-O0` and `-O1`.
+
+---
+
+## 3. Keywords, Types & Operators
+
+### Keywords
+| Banglish | Bangla | Meaning |
+| :--- | :--- | :--- |
+| `dhor` | `ধরো` | mutable variable declaration |
+| `fix` | `স্থির` | immutable variable (constant) |
+| `kaj` | `কাজ` | function declaration |
+| `dao` | `ফেরত` | return |
+| `jodi` | `যদি` | if |
+| `na` | `নাহলে` | else (use `na jodi` for else-if) |
+| `joto` | `যতক্ষণ` | while loop |
+| `ghur` | `ঘুরো` | infinite loop |
+| `tham` | `থামো` | break |
+| `cholo` | `চলতে_থাক` | continue |
+| `rup` | `গঠন` | C-ABI struct declaration |
+| `jat` | `ধরন` | enum declaration |
+| `shesh` | `শেষে` | defer (LIFO scope cleanup) |
+| `baire` | `বাইরে` | extern C function declaration |
+| `joro` | `জোড়ো` | auto-link C library (`joro "sqlite3"`) |
+| `ano` | `আনো` | import module or stdlib bundle (`ano "io"`) |
+| `shuru` | `শুরু` | entry point (`main`) |
+| `sotto` | `সত্য` / `সত্যি` | boolean true |
+| `mittha` | `মিথ্যা` | boolean false |
+| `nai` | `খালি` | null pointer / void return type |
+| `as` | — | explicit type cast |
+
+Bangla digits `০`–`৯` are supported anywhere integer literals are valid (e.g. `৪২`, `১০০`).
+
+### Primitive & Compound Types
+- Signed integers: `i8`, `i16`, `i32`, `i64`
+- Unsigned integers: `u8`, `u16`, `u32`, `u64`, `usize`
+- Boolean: `bool` (`sotto`, `mittha`)
+- String: `str` (NUL-terminated UTF-8 string)
+- Void / Null: `nai`
+- Pointer: `*T`, `**T`
+- Fixed array: `[T; N]`, `[[T; M]; N]`
+- User struct: `rup Name { field: Type, ... }`
+- User enum: `jat Name { A = 1, B, C = 10 }` (access via `Name.Variant`)
+
+### Operators
+- Arithmetic: `+`, `-`, `*`, `/`, `%` (and compound `+=`, `-=`, `*=`, `/=`, `%=`)
+- Bitwise: `&`, `|`, `^`, `~`, `<<`, `>>`
+- Comparison: `==`, `!=`, `<`, `<=`, `>`, `>=`
+- Logical: `&&`, `||`, `!` (short-circuiting)
+- Memory/meta: `&x`, `*p`, `p.field`, `arr[i]`, `arr.len`, `sizeof(T)`, `x as T`
+- Comments: `// line comment` and `/* block comment */`
+
+### Built-ins (no `ano` import needed)
+- `dekhao(val)` / `দেখাও(val)` — print value + newline (auto-formats int/bool/str/ptr)
+- `lekho(val)` / `লেখো(val)` — print value inline (no newline)
+- `sizeof(Type)` — compile-time byte size of a type (`usize`)
+- `atomic_add(ptr: *i64, delta: i64) -> i64` — hardware x86-64 `LOCK XADD` atomic fetch-and-add (returns previous value)
+
+---
+
+## 4. Standard Library Reference (Embedded in `cho`)
+
+Import any bundle with `ano "<name>"`.
+
+### `ano "io"` — Console Input / Output
+- `nao(prompt: str) -> str` — prints prompt and reads one line from stdin
+- `num(prompt: str) -> i64` — prints prompt and reads a signed 64-bit integer
+- `nao_line(buf: *u8, max_len: usize) -> usize` — reads line into buffer (strips `\r\n`, NUL-terminated)
+- `nao_shonkha() -> i64` — reads signed 64-bit integer from stdin
+- `proshno_line(prompt: str, buf: *u8, max_len: usize) -> usize`
+- `proshno_shonkha(prompt: str) -> i64`
+- `dekhao_line(s: str)`, `dekhao_shonkha(n: i64)`, `io_print(s: str, len: usize)`, `io_println(s: str)`
+
+### `ano "mem"` — Bump Arena & Heap Memory
+- `rup Arena { base: *u8, cap: usize, used: usize }`
+- `jomi(cap: usize) -> Arena` / `arena_banao(cap: usize) -> Arena` — allocate arena
+- `jomi_nao(a: *Arena, sz: usize) -> *u8` / `arena_alloc(a: *Arena, size: usize) -> *u8` — 8-byte aligned bump alloc (returns `nai` if full)
+- `jomi_shari(a: *Arena, n: i64) -> *i64` — zero-filled `n`-element `i64` array inside arena
+- `jomi_byte(a: *Arena, n: i64) -> *u8` — zero-filled `n`-byte buffer inside arena
+- `jomi_reset(a: *Arena)` / `arena_reset(a: *Arena)` — reset `used = 0` (O(1) reuse)
+- `jomi_faka(a: *Arena)` / `arena_faka(a: *Arena)` — free arena backing buffer
+- `shari(n: i64) -> *i64` — zero-filled standalone `malloc` `i64` array
+- `faka(p: *u8)` — `free(p)`
+
+### `ano "kotha"` — Banglish String Helpers
+- `lomba(s: str) -> i64` — string byte length
+- `shuru_hoy(s: str, prefix: str) -> bool` — starts-with check
+- `kato(a: *Arena, s: str, start: i64, len: i64) -> str` — substring copy into arena
+- `jora(a: *Arena, x: str, y: str) -> str` — concatenate two strings into arena
+- `borno(s: str, i: i64) -> i64` — byte value at index `i`
+- `chinho(a: *Arena, n: i64) -> str` — format `i64` as string in arena
+
+### `ano "str"` — Low-level C-String Helpers (`*u8`)
+- `str_len(s: *u8) -> usize`
+- `str_eq(a: *u8, b: *u8) -> bool`
+- `str_starts_with(s: *u8, prefix: *u8) -> bool`
+- `str_copy_slice(arena: *Arena, src: *u8, start: usize, len: usize) -> *u8`
+- `str_concat(arena: *Arena, a: *u8, b: *u8) -> *u8`
+- `str_from_i64(arena: *Arena, n: i64) -> *u8`
+
+### `ano "gonit"` — Math Helpers (polymorphic)
+- `boro(a, b)` — max
+- `choto(a, b)` — min
+- `porom(x)` — abs
+- `ghat(base, exp)` — fast integer power
+- `mod_ghat(base, exp, modv)` — modular exponentiation
+- `goshagu(a, b)` — GCD
+- `moulik(n)` — primality test (`bool`)
+
+### `ano "sqlite"` (alias `ano "db"`) — Auto-Linked SQLite3
+Automatically emits `-lsqlite3` via `joro "sqlite3"`.
+- `kholo(path: str) -> *u8` — open DB (e.g. `":memory:"` or `"app.db"`, returns `nai` on error)
+- `bondho(db: *u8)` — close DB
+- `chalao(db: *u8, sql: str) -> bool` — execute SQL statement(s)
+- `khojo(db: *u8, sql: str) -> *u8` — prepare SELECT statement (returns `nai` on error)
+- `porer(stmt: *u8) -> bool` — step to next row (`true` while `SQLITE_ROW == 100`)
+- `lekha(stmt: *u8, col: i32) -> str` — read TEXT column
+- `shonkha(stmt: *u8, col: i32) -> i32` — read INT column
+- `thamao(stmt: *u8)` — finalize statement
+
+### `ano "desh"` (alias `ano "bd"`) — Bangladesh Utilities
+- `taka(a: *Arena, amount: i64) -> str` — format BDT lakh/crore style (`1234567` → `"12,34,567 BDT"`)
+- `phone_thik(phone: str) -> bool` — validate BD mobile number (`01[3-9]XXXXXXXX`)
+
+### `ano "net"` — Cross-Platform POSIX TCP Sockets
+- `ignore_sigpipe()` — ignore `SIGPIPE`
+- `tcp_listen(port: i32) -> i32` — blocking IPv4 TCP listener (returns `< 0` on error)
+- `tcp_listen_reuse(port: i32) -> i32` — non-blocking `SO_REUSEADDR` + `SO_REUSEPORT` + `TCP_NODELAY` listener (backlog 4096)
+- `tcp_accept(server_fd: i32) -> i32`
+- `tcp_read(client_fd: i32, buf: *u8, cap: usize) -> i64`
+- `tcp_write(client_fd: i32, buf: *u8, len: usize) -> i64`
+- `tcp_close(fd: i32)`
+- `tcp_set_nonblock(fd: i32)`, `tcp_set_nodelay(fd: i32)`, `tcp_set_nosigpipe(fd: i32)`
+
+### `ano "http"` — Minimal HTTP/1.1 Helpers
+- `rup HttpReq { method: *u8, path: *u8 }`
+- `http_parse_req(arena: *Arena, raw: *u8, len: i64) -> HttpReq`
+- `http_send_response(client_fd: i32, arena: *Arena, status_line: *u8, content_type: *u8, body: *u8)`
+- `http_send_json(client_fd: i32, arena: *Arena, status_code: i32, body: *u8)` (`Connection: close`)
+- `http_send_keepalive_json(client_fd: i32, arena: *Arena, status_code: i32, body: *u8)` (`Connection: keep-alive`)
+- `http_send_text(client_fd: i32, arena: *Arena, status_code: i32, body: *u8)`
+
+### `ano "thread"` — OS Threads & Mutexes (`pthread`)
+- `rup Tala { raw: [u8; 64] }` — opaque mutex
+- `cpu_count() -> i64` — online CPU core count
+- `thread_start(fn_ptr: *u8, arg: *u8) -> i64` (alias `kaj_chalao`) — spawn OS thread, returns tid (`0` on error)
+- `thread_wait(tid: i64)` (alias `opekkha`) — join thread
+- `thread_sleep_ms(ms: i64)` (alias `ghum`)
+- `tala_banao(t: *Tala)`, `tala_lagao(t: *Tala)`, `tala_kholo(t: *Tala)`, `tala_faka(t: *Tala)`
+
+### `ano "poller"` — Cross-Platform Non-Blocking Event Loop (`kqueue` / `epoll`)
+- `poller_banao() -> i32` — create `kqueue` (macOS) or `epoll` (Linux) fd
+- `poller_joro(pfd: i32, fd: i32) -> i32` — register fd for read events
+- `poller_bad(pfd: i32, fd: i32)` — remove fd
+- `poller_opekkha(pfd: i32, out_fds: *i32, max_events: i32, timeout_ms: i32) -> i32` — wait up to 256 ready fds
+- `poller_bondho(pfd: i32)` — close poller fd
+
+---
+
+## 5. C Interop (`baire` & `joro`)
+
+```cho
+joro "sqlite3"
+baire "puts" kaj c_puts(s: *u8) -> i32
+
+kaj shuru() {
+    c_puts("Called directly from libc!")
+}
+```
+Use `baire "c_symbol_name" kaj local_name(...) -> ret` to alias any C symbol.
+
+---
+
+## 6. Complete Working Code Examples
+
+### Example A: Hello, Input, Variables & Polymorphic Functions
+```cho
+ano "io"
+
+kaj jog(a, b) {
+    dao a + b
+}
+
+kaj shuru() {
+    nam = nao("Tomar nam: ")
+    boyosh = num("Boyosh: ")
+    fix desh = "Bangladesh"
+
+    dhor score = 80
+    score += 15
+
+    dekhao("Salam " + nam + "! Boyosh: " + boyosh + ", Desh: " + desh)
+    dekhao("Score: " + score)
+    dekhao(jog(10, 32))              // 42
+    dekhao(jog("Bangla", "desh"))    // Bangladesh
+}
+```
+
+### Example B: Conditions, Loops & Recursion
+```cho
+kaj grade(m) {
+    jodi m >= 80 { dao "A+" }
+    na jodi m >= 70 { dao "A" }
+    na jodi m >= 60 { dao "A-" }
+    na { dao "F" }
+}
+
+kaj fib(n) {
+    jodi n <= 1 { dao n }
+    dao fib(n - 1) + fib(n - 2)
+}
+
+kaj shuru() {
+    dekhao("85 -> " + grade(85))
+    dekhao("fib(10) = " + fib(10))
+
+    dhor i = 0
+    dhor odd_sum = 0
+    ghur {
+        i += 1
+        jodi i > 10 { tham }
+        jodi i % 2 == 0 { cholo }
+        odd_sum += i
+    }
+    dekhao("Odd sum 1..10 = " + odd_sum)
+}
+```
+
+### Example C: First-Class 1D & 2D Arrays
+```cho
+kaj sum_2d(grid, rows, cols) {
+    dhor s = 0
+    dhor r = 0
+    joto r < rows {
+        dhor c = 0
+        joto c < cols {
+            s += grid[r][c]
+            c += 1
+        }
+        r += 1
+    }
+    dao s
+}
+
+kaj shuru() {
+    nums = [10, 20, 30, 40]
+    neg = [-1; 4]
+    board = [[0; 3]; 3]
+    board[1][2] = 42
+
+    mat = [
+        [1, 2, 3],
+        [4, 5, 6],
+    ]
+    dekhao("nums.len=" + nums.len + " neg[0]=" + neg[0])
+    dekhao("board[1][2]=" + board[1][2] + " mat_sum=" + sum_2d(mat, 2, 3))
+}
+```
+
+### Example D: Structs, Enums, Defer & Arena Memory
+```cho
+ano "mem"
+
+rup Bindu {
+    x: i64,
+    y: i64,
+}
+
+jat Status {
+    Ok = 200,
+    Created,
+    NotFound = 404,
+}
+
+kaj sorao(p: *Bindu, dx: i64, dy: i64) {
+    p.x += dx
+    p.y += dy
+}
+
+kaj shuru() {
+    a = jomi(4096)
+    shesh jomi_faka(&a)
+
+    dhor p = Bindu { x: 10, y: 20 }
+    sorao(&p, 5, -3)
+    dekhao("(" + p.x + ", " + p.y + ") size=" + sizeof(Bindu))
+    dekhao("Created=" + (Status.Created as i64))
+
+    arr = jomi_shari(&a, 5)
+    arr[0] = 99
+    dekhao("arr[0]=" + arr[0])
+}
+```
+
+### Example E: SQLite CRUD (Auto-Linked)
+```cho
+ano "sqlite"
+
+kaj shuru() {
+    db = kholo(":memory:")
+    jodi db == nai { dao 1 }
+    shesh bondho(db)
+
+    chalao(db, "CREATE TABLE menu (item TEXT, dam INT);")
+    chalao(db, "INSERT INTO menu VALUES ('Rong Cha', 15), ('Malai Cha', 50);")
+
+    q = khojo(db, "SELECT item, dam FROM menu ORDER BY dam DESC;")
+    jodi q == nai { dao 2 }
+    shesh thamao(q)
+
+    joto porer(q) {
+        dekhao(lekha(q, 0) + ": " + shonkha(q, 1) + " taka")
+    }
+}
+```
+
+### Example F: Multi-Core Concurrent HTTP/1.1 Server (`SO_REUSEPORT` + `kqueue`/`epoll` + Keep-Alive)
+```cho
+ano "mem"
+ano "str"
+ano "net"
+ano "http"
+ano "thread"
+ano "poller"
+
+rup ServerCtx {
+    port: i32,
+    workers: i64,
+    total_reqs: i64,
+}
+
+kaj worker_loop(raw_ctx: *u8) -> *u8 {
+    fix ctx = raw_ctx as *ServerCtx
+    fix srv = tcp_listen_reuse(ctx.port)
+    jodi srv < 0 { dao nai }
+    shesh tcp_close(srv)
+
+    fix pfd = poller_banao()
+    jodi pfd < 0 { dao nai }
+    shesh poller_bondho(pfd)
+    poller_joro(pfd, srv)
+
+    dhor a = jomi(65536)
+    shesh jomi_faka(&a)
+
+    dhor ready: [i32; 256]
+    dhor buf: [u8; 4096]
+
+    ghur {
+        fix n = poller_opekkha(pfd, ready as *i32, 256, 100)
+        dhor i = 0
+        joto i < n {
+            fix fd = ready[i]
+            jodi fd == srv {
+                ghur {
+                    fix c = tcp_accept(srv)
+                    jodi c < 0 { tham }
+                    tcp_set_nonblock(c)
+                    tcp_set_nodelay(c)
+                    tcp_set_nosigpipe(c)
+                    poller_joro(pfd, c)
+                }
+            } na {
+                fix r = tcp_read(fd, buf as *u8, 4095)
+                jodi r <= 0 {
+                    poller_bad(pfd, fd)
+                    tcp_close(fd)
+                    i += 1
+                    cholo
+                }
+                buf[r as usize] = 0 as u8
+                jomi_reset(&a)
+
+                fix req = http_parse_req(&a, buf as *u8, r)
+                fix req_id = atomic_add(&ctx.total_reqs, 1) + 1
+
+                jodi str_eq(req.path, "/stats") {
+                    dhor body = str_concat(&a, "{\"requests\":", str_from_i64(&a, req_id))
+                    body = str_concat(&a, body, ",\"workers\":")
+                    body = str_concat(&a, body, str_from_i64(&a, ctx.workers))
+                    body = str_concat(&a, body, "}")
+                    http_send_keepalive_json(fd, &a, 200, body)
+                } na {
+                    http_send_keepalive_json(fd, &a, 200, "{\"status\":\"ok\"}")
+                }
+            }
+            i += 1
+        }
+    }
+    dao nai
+}
+
+kaj shuru() -> i32 {
+    ignore_sigpipe()
+    dhor cores = cpu_count()
+    jodi cores > 16 { cores = 16 }
+    dhor ctx = ServerCtx { port: 8080, workers: cores, total_reqs: 0 }
+    dhor tids = [0; 16]
+    dhor i = 0
+    joto i < cores {
+        tids[i] = thread_start(&worker_loop, (&ctx) as *u8)
+        i += 1
+    }
+    i = 0
+    joto i < cores {
+        thread_wait(tids[i])
+        i += 1
+    }
+    dao 0
+}
+```
+
+### Example G: Full Bangla Unicode
+```cho
+গঠন ছাত্র {
+    নাম: str,
+    নম্বর: i64,
+}
+
+কাজ গ্রেড(নম্বর) {
+    যদি নম্বর >= ৮০ { ফেরত "A+" }
+    নাহলে যদি নম্বর >= ৭০ { ফেরত "A" }
+    নাহলে { ফেরত "F" }
+}
+
+কাজ শুরু() {
+    স = ছাত্র { নাম: "রাতুল", নম্বর: ৯২ }
+    দেখাও(স.নাম + ": " + স.নম্বর + " (" + গ্রেড(স.নম্বর) + ")")
+}
+```
+
+---
+
+## 7. Architecture Notes & Security Tips
+
+- **Compiler pipeline:** Lexer → Pratt Parser → Type Checker (auto-types & polymorphic specialization) → 3-address CFG IR → Optimizer (`-O1`: constant folding + DCE) → Linear-scan Register Allocator → Raw x86-64 Encoder → Mach-O 64-bit (macOS) / ELF64 & zero-linker static executable (Linux).
+- **Production deployment on Linux VPS:** Because Cho compiles to raw native code without a GC or automatic bounds checking, bind HTTP servers to `127.0.0.1` behind **Caddy** or **Nginx** (TLS, timeouts, rate limiting), run as a non-root user, and use parameterized SQLite queries for untrusted input.
