@@ -6,30 +6,33 @@ A fast, clean **Banglish** (and **Bangla Unicode**) systems programming language
 
 ## Installation
 
-### Prerequisites
-- **Rust (`cargo`)** — install from [rustup.rs](https://rustup.rs)
-- **System linker:**
-  - **macOS:** `xcode-select --install`
-  - **Linux:** `cc` (e.g. `sudo apt install build-essential`)
+`cho` ships as a **single self-contained binary** with the entire standard library built in.
 
-### Option 1: Install Directly from GitHub
+### Option 1: One-Line Install *(Recommended — no Rust, no Cargo, no git)*
+```bash
+curl -fsSL https://raw.githubusercontent.com/Ratul121/cho-lang/main/install.sh | sh
+```
+
+### Option 2: Install via Cargo *(no git clone)*
 ```bash
 cargo install --git https://github.com/Ratul121/cho-lang
 ```
 
-### Option 2: Clone & Install (includes `examples/`)
+### Option 3: Clone & Install *(includes `examples/`)*
 ```bash
 git clone https://github.com/Ratul121/cho-lang.git
 cd cho-lang
 cargo install --path .
 ```
 
+### System Linker *(for programs that link libc / sqlite3)*
+- **macOS:** `xcode-select --install`
+- **Linux:** `sudo apt install build-essential` *(not needed for `--standalone` Linux builds)*
+
 ### Verify Installation
 ```bash
 cho --version
 ```
-
-> Make sure `~/.cargo/bin` is on your `PATH`.
 
 ---
 
