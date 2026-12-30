@@ -1,5 +1,6 @@
 /target
 /playground
+/dist
 *.o
 *.out
 .DS_Store
